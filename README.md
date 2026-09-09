@@ -1,13 +1,14 @@
 # 🎲 This Number Does Not Exist
 
+[![CI](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/actions/workflows/ci.yml/badge.svg)](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.0+-orange.svg)](https://scikit-learn.org/)
-[![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-brightgreen?style=flat-square)](https://sofianebeloucif.github.io/ThisNumberDoesNotExit/)
+[![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-brightgreen?style=flat-square)](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/)
 
 Generate realistic handwritten digits using classical : **Kernel Density Estimation + PCA + Rejection Sampling**. A lightweight alternative to GANs that's 40× faster to train and 10× smaller.
 
-[🎮 Live Demo](https://sofianebeloucif.github.io/ThisNumberDoesNotExit/) | [📖 Documentation](docs/TECHNICAL.md) | [🤝 Contributing](CONTRIBUTING.md)
+[🎮 Live Demo](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/) | [📖 Documentation](docs/TECHNICAL.md) | [🤝 Contributing](CONTRIBUTING.md)
 
 <p align="center">
   <img src="assets/generation_demo.gif" width="300">
@@ -60,8 +61,8 @@ Generate realistic handwritten digits using classical : **Kernel Density Estimat
 
 ```bash
 # Clone the repository
-git clone https://github.com/SofianeBelouCIF/ThisNumberDoesNotExit.git
-cd ThisNumberDoesNotExit
+git clone https://github.com/sofianebeloucif/ThisNumberDoesNotExist.git
+cd ThisNumberDoesNotExist
 
 # Create virtual environment (recommended)
 python -m venv venv
@@ -275,7 +276,7 @@ This project is licensed under the MIT License - see [LICENSE](LICENSE) for deta
 **Sofiane Beloucif**
 - 🌐 Portfolio: [sofianebeloucif.com](https://sofianebeloucif.com)
 - 💼 GitHub: [@SofianeBeloucif](https://github.com/sofianebeloucif)
-- 🚀 Live Demo: [ThisNumberDoesNotExist](https://sofianebeloucif.github.io/ThisNumberDoesNotExit/)
+- 🚀 Live Demo: [ThisNumberDoesNotExist](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/)
 
 ---
 
@@ -298,7 +299,7 @@ If you use this project in your research, please cite:
   title = {This Number Does Not Exist: MNIST Generation with PCA + KDE},
   year = {2024},
   publisher = {GitHub},
-  url = {https://github.com/SofianeBelouCIF/ThisNumberDoesNotExit}
+  url = {https://github.com/sofianebeloucif/ThisNumberDoesNotExist}
 }
 ```
 
@@ -309,10 +310,10 @@ If you use this project in your research, please cite:
 
 ### ⭐ Star this repo if you find it useful!
 
-[![GitHub stars](https://img.shields.io/github/stars/SofianeBelouCIF/ThisNumberDoesNotExit?style=social)](https://github.com/SofianeBelouCIF/ThisNumberDoesNotExit/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/sofianebeloucif/ThisNumberDoesNotExist?style=social)](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/stargazers)
 
 **Made with ❤️ and lots of ☕**
 
-[🎮 Try the Demo](https://sofianebeloucif.github.io/ThisNumberDoesNotExit/) • [📖 Read the Docs](docs/TECHNICAL.md) • [🐛 Report Bug](https://github.com/SofianeBelouCIF/ThisNumberDoesNotExit/issues)
+[🎮 Try the Demo](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/) • [📖 Read the Docs](docs/TECHNICAL.md) • [🐛 Report Bug](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/issues)
 
 </div>
