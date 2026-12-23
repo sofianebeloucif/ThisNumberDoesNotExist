@@ -42,10 +42,6 @@ env/
 .DS_Store
 Thumbs.db
 
-# Flask
-instance/
-.webassets-cache
-
 # Testing
 .pytest_cache/
 .coverage
