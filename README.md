@@ -39,16 +39,18 @@ cd ThisNumberDoesNotExist
 
 ### Demo
 
-The page is static, so Python is all you need to serve it. Open http://localhost:8000 after running:
+The page is static, so Python is all you need to serve it. Open http://localhost:8000 after running this command (on Windows, type `python` instead of `python3`):
 
 ```bash
-python -m http.server -d web
+python3 -m http.server -d web
 ```
 
 ### Python
 
+Tested with Python 3.11 and 3.12. Training also needs TensorFlow, whose current release supports Python 3.10 to 3.14. For the JavaScript tests, use Node.js 22 or later.
+
 ```bash
-python -m venv venv
+python3 -m venv venv      # Windows: python -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
@@ -89,7 +91,7 @@ python -m scripts.export_web_model
 
 ### Tests
 
-The JavaScript generator is tested against values computed by the Python one. `npm test` needs Node.js but no packages.
+The JavaScript generator is tested against values computed by the Python one. `npm test` needs no packages.
 
 ```bash
 pip install pytest
