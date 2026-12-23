@@ -133,7 +133,7 @@ With its default settings, scikit-learn's `KernelDensity` returns wrong log-dens
 
 ### Filter
 
-Draws are made and scored in batches of up to 1,000. Generation stops with an error after 200 draws per requested image. The thresholds of a model are computed the first time they are needed, then kept in memory.
+In Python, draws are made and scored in batches of 10 per requested image, up to 1,000 at a time. Generation stops with an error after 200 draws per requested image. The thresholds of a model are computed the first time they are needed, then kept in memory.
 
 ## Browser demo
 
@@ -165,7 +165,7 @@ With $n$ stored points of $d$ = 50 numbers and $m$ = 784 pixels:
 | Compute its density | $O(nd)$ |
 | Rebuild the image | $O(dm)$ |
 
-The density dominates, and it is computed for every draw, including the rejected ones: about 1.3 draws per image at the default level, and 2 at the strictest. `use_rejection=False` skips it.
+The density dominates, and it is computed for every draw, including those that are not used. Python scores whole batches of 10 draws per requested image, at most 1,000 at a time. The browser draws one at a time until one is accepted: about 1.3 draws per image at the default level, and 2 at the strictest. In Python, `use_rejection=False` skips the density.
 
 To get smaller models, lower `n_components` or `n_samples_kde` when training.
 
