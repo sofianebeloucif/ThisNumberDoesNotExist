@@ -14,6 +14,19 @@ from .image_processing import ImageCleaner
 PERCENTILES = (10, 25, 50)
 
 
+def exact_kde(points, bandwidth):
+    """
+    Gaussian KDE that sums over every point
+
+    With the default tree, scikit-learn overestimates some log-densities by
+    several units on 50-dimensional data. A single leaf holding all the
+    points avoids it.
+    """
+    kde = KernelDensity(bandwidth=bandwidth, kernel='gaussian',
+                        leaf_size=len(points))
+    return kde.fit(points)
+
+
 def calibration_densities(kde, n=2000, seed=0):
     """
     Sorted log-densities of fresh draws from the KDE
@@ -49,6 +62,11 @@ def sample_with_rejection(kde, n_samples, threshold, max_tries=200):
         budget -= batch_size
 
     return np.concatenate(accepted)[:n_samples]
+
+
+def _as_exact(kde):
+    """Rebuild a pickled KDE, whose tree may be inaccurate, from its points"""
+    return exact_kde(np.asarray(kde.tree_.data), kde.bandwidth)
 
 
 def _thresholds_for(kde):
@@ -104,8 +122,7 @@ class GlobalGenerator:
         X_kde = X_pca[indices]
 
         print(f"  → KDE ({n_samples_kde} samples)...")
-        self.kde = KernelDensity(bandwidth=self.bandwidth, kernel='gaussian')
-        self.kde.fit(X_kde)
+        self.kde = exact_kde(X_kde, self.bandwidth)
 
         self._thresholds = None
         self.is_trained = True
@@ -177,7 +194,7 @@ class GlobalGenerator:
 
         gen = cls(n_components=data['n_components'], bandwidth=data['bandwidth'])
         gen.pca = data['pca']
-        gen.kde = data['kde']
+        gen.kde = _as_exact(data['kde'])
         gen.is_trained = True
 
         print(f"✓ Model loaded: {filepath}")
@@ -241,9 +258,7 @@ class ConditionalGenerator:
                 X_cls = X_cls[indices]
 
             # Train the KDE
-            kde = KernelDensity(bandwidth=self.bandwidth, kernel='gaussian')
-            kde.fit(X_cls)
-            self.kde_models[int(cls)] = kde
+            self.kde_models[int(cls)] = exact_kde(X_cls, self.bandwidth)
 
             print(f"    Class {cls}: {len(X_cls)} samples")
 
@@ -352,7 +367,8 @@ class ConditionalGenerator:
 
         gen = cls(n_components=data['n_components'], bandwidth=data['bandwidth'])
         gen.pca = data['pca']
-        gen.kde_models = data['kde_models']
+        gen.kde_models = {digit: _as_exact(kde)
+                          for digit, kde in data['kde_models'].items()}
         gen.is_trained = True
 
         print(f"✓ Model loaded: {filepath}")
