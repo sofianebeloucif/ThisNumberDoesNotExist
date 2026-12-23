@@ -4,8 +4,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from scipy.spatial.distance import cdist
-from scipy.special import logsumexp
 from sklearn.neighbors import KernelDensity
 
 from scripts.export_web_model import EXPORTED_FILES, check, load_web_model
@@ -55,14 +53,7 @@ def test_quantiles_and_histogram(meta):
         assert len(d["hist"]) == 30 and sum(d["hist"]) == pytest.approx(100, abs=0.5)
 
 
-def direct_log_density(z, points, bandwidth):
-    """Gaussian KDE summed point by point, as the browser computes it"""
-    sq = cdist(z, points, "sqeuclidean")
-    norm = len(points) * (2 * np.pi * bandwidth**2) ** (points.shape[1] / 2)
-    return logsumexp(-sq / (2 * bandwidth**2), axis=1) - np.log(norm)
-
-
-def test_densities_are_exact():
+def test_densities_are_exact(brute_force_log_density):
     # scikit-learn's default tree is off by several units on some draws
     model = load_web_model(WEB_DIR)
     cases = json.loads(
@@ -71,18 +62,18 @@ def test_densities_are_exact():
     assert [c["digit"] for c in cases] == list(range(10))
     for case, info in zip(cases, model["digits"]):
         points = model["points"][info["offset"]:][:info["count"]]
-        exact = direct_log_density(
+        exact = brute_force_log_density(
             np.array([case["z"]]), points, model["bandwidth"])
         assert case["logDensity"] == pytest.approx(exact[0], abs=1e-5)
 
 
-def test_quantiles_come_from_exact_densities():
+def test_quantiles_come_from_exact_densities(brute_force_log_density):
     model = load_web_model(WEB_DIR)
     info = model["digits"][3]
     points = model["points"][info["offset"]:][:info["count"]]
     draws = KernelDensity(bandwidth=model["bandwidth"]).fit(points).sample(
         2000, random_state=0)
-    exact = direct_log_density(draws, points, model["bandwidth"])
+    exact = brute_force_log_density(draws, points, model["bandwidth"])
 
     assert info["quantiles"] == pytest.approx(
         np.percentile(exact, np.arange(101)), abs=1e-5)
