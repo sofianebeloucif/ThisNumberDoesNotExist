@@ -116,23 +116,22 @@ class ImageCleaner:
             min_size: Minimum component size
 
         Returns:
-            Cleaned images
+            Cleaned images, same shape as the input
         """
-        from skimage.morphology import remove_small_objects
+        batch = images[np.newaxis, ...] if images.ndim == 2 else images
 
-        if len(images.shape) == 2:
-            images = images[np.newaxis, ...]
-
-        result = np.zeros_like(images)
-        for i, img in enumerate(images):
+        result = np.zeros_like(batch)
+        for i, img in enumerate(batch):
             # Binarize
             binary = img > 0.3
-            # Remove small components
-            cleaned = remove_small_objects(binary, min_size=min_size)
+            # Remove small 4-connected components
+            labels, _ = ndimage.label(binary)
+            sizes = np.bincount(labels.ravel())
+            cleaned = binary & (sizes[labels] >= min_size)
             # Restore intensities
             result[i] = cleaned * img
 
-        return result.squeeze() if len(images) == 1 else result
+        return result.reshape(images.shape)
 
     @staticmethod
     def combined_cleaning(images, method='aggressive'):
@@ -144,7 +143,7 @@ class ImageCleaner:
             method: 'light', 'medium', 'aggressive'
 
         Returns:
-            Cleaned images
+            Cleaned images (N, 28, 28), each scaled by its own maximum
         """
         result = images.copy()
 
@@ -164,11 +163,12 @@ class ImageCleaner:
             result = ImageCleaner.remove_small_components(result, min_size=10)
             result = ImageCleaner.morphological_closing(result, iterations=1)
 
-        # Normalize between 0 and 1
-        if result.max() > 0:
-            result = result / result.max()
+        # Some steps drop the batch axis when N == 1
+        result = result.reshape(-1, 28, 28)
 
-        return result
+        # Normalize each image between 0 and 1, leaving blank ones untouched
+        peaks = result.max(axis=(1, 2), keepdims=True)
+        return result / np.where(peaks > 0, peaks, 1)
 
 
 class ImprovedRejectionSampling:
