@@ -16,9 +16,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from sklearn.neighbors import KernelDensity
 
-from src.generator import ConditionalGenerator, calibration_densities
+from src.generator import (ConditionalGenerator, calibration_densities,
+                         exact_kde)
 from src.image_processing import ImageCleaner
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,12 +121,7 @@ def build_export():
     entries, cases, offset = [], [], 0
     for digit, original in zip(digits, originals):
         count = len(original)
-        # A single leaf makes scikit-learn sum over every point. With the
-        # default tree, scores are off by several units on some draws, which
-        # JavaScript could not reproduce, and they vary between versions.
-        kde = KernelDensity(bandwidth=generator.bandwidth, kernel="gaussian",
-                            leaf_size=count)
-        kde.fit(points[offset:offset + count])
+        kde = exact_kde(points[offset:offset + count], generator.bandwidth)
         densities = calibration_densities(kde)
         quantiles = np.percentile(densities, np.arange(101))
 
