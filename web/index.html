@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
   <link rel="stylesheet" href="style.css">
-  <script type="module" src="app.js"></script>
+  <noscript><style>#status { display: none; }</style></noscript>
 </head>
 <body>
   <div class="screen">
@@ -38,7 +38,7 @@
     <main>
       <div class="hero">
         <canvas id="image" width="28" height="28" role="img" hidden></canvas>
-        <p id="status" role="status"></p>
+        <p id="status" role="status">Loading the model (2.7 MB)…</p>
         <noscript><p>This demo needs JavaScript to draw digits.</p></noscript>
       </div>
 
@@ -102,5 +102,36 @@
       <li data-i18n="how3">It turns the numbers back into an image and removes stray marks.</li>
     </ol>
   </section>
+
+  <script>
+    // Until app.js runs, report that a script failed or is slow to arrive.
+    // app.js then sends "demostart" and takes over, however late it is.
+    {
+      const status = document.getElementById('status');
+      const go = document.getElementById('go');
+      const offerReload = (message) => {
+        status.textContent = message;
+        go.textContent = 'Try again';
+        go.disabled = false;
+        go.onclick = () => location.reload();
+      };
+      const timer = setTimeout(
+        () => offerReload('Still loading. You can wait or try again.'), 10000);
+      const onError = ({ target }) => {
+        // The script element when app.js or one of its imports cannot be
+        // fetched, the window when one of them cannot run
+        if (target !== window && target.id !== 'app') return;
+        clearTimeout(timer);
+        offerReload('The page could not be loaded.');
+      };
+      window.addEventListener('error', onError, true);
+      document.addEventListener('demostart', () => {
+        clearTimeout(timer);
+        window.removeEventListener('error', onError, true);
+        go.onclick = null;
+      }, { once: true });
+    }
+  </script>
+  <script type="module" id="app" src="app.js"></script>
 </body>
 </html>

@@ -185,4 +185,6 @@ $('go').addEventListener('click', async () => {
 // On the whole document, so that moving or tapping elsewhere hides the tip
 document.addEventListener('pointerover', showTip);
 
+// Tell the inline script of index.html to stop watching the start
+document.dispatchEvent(new Event('demostart'));
 load();

@@ -83,9 +83,15 @@ test('numbers follow the language, with one decimal at most', () => {
   assert.equal(t('fr', 'share', { share: 8.8 }), '8,8\u00a0% des tirages');
 });
 
+const html = readFileSync(
+  new URL('../web/index.html', import.meta.url), 'utf8');
+
+test('the page says it is loading before any script runs', () => {
+  const [, status] = html.match(/id="status"[^>]*>([^<]*)</);
+  assert.equal(status, t('en', 'loading'));
+});
+
 test('the static page holds the English texts', () => {
-  const html = readFileSync(
-    new URL('../web/index.html', import.meta.url), 'utf8');
   const elements = [...html.matchAll(/data-i18n="(\w+)"[^>]*>([^<]*)</g)];
   assert.ok(elements.length > 0);
   for (const [, key, text] of elements) assert.equal(text, t('en', key), key);
