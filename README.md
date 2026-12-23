@@ -1,319 +1,147 @@
-# 🎲 This Number Does Not Exist
+# This Number Does Not Exist
 
 [![CI](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/actions/workflows/ci.yml/badge.svg)](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.0+-orange.svg)](https://scikit-learn.org/)
-[![Live Demo](https://img.shields.io/badge/🚀_Live-Demo-brightgreen?style=flat-square)](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Live demo](https://img.shields.io/badge/Live-demo-brightgreen.svg)](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/)
 
-Generate realistic handwritten digits using classical : **Kernel Density Estimation + PCA + Rejection Sampling**. A lightweight alternative to GANs that's 40× faster to train and 10× smaller.
+Handwritten digits that nobody wrote, generated without a neural network: a real MNIST digit, some random noise, and a filter that rejects the least likely results.
 
-[🎮 Live Demo](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/) | [📖 Documentation](docs/TECHNICAL.md) | [🤝 Contributing](CONTRIBUTING.md)
+**[Try it in your browser](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/)**
 
 <p align="center">
-  <img src="assets/generation_demo.gif" width="300">
+  <a href="https://sofianebeloucif.github.io/ThisNumberDoesNotExist/"><img src="assets/demo.gif" width="880" alt="The demo page drawing eight digits in a row, with a chart showing how likely each one is"></a>
 </p>
 
+## How it works
 
----
+```mermaid
+flowchart LR
+    A["Real digit<br/>as 50 numbers"] --> B["Add<br/>noise"]
+    B --> C{"Likely<br/>enough?"}
+    C -- no --> A
+    C -- yes --> D["Back to<br/>an image"]
+    D --> E["Clean<br/>up"]
+```
 
-## ✨ Features
+1. **Pick a real digit.** PCA sums up each 28×28 MNIST image as 50 numbers. The model stores 5,000 images of each digit in that form and picks one at random.
+2. **Add noise.** Gaussian noise with a standard deviation of 0.5 is added to each of the 50 numbers. This is how you draw from a kernel density estimate (KDE), and there is one KDE per digit.
+3. **Filter.** The KDE gives the density of the result. The 25% least dense draws are rejected by default (10% or 50% on request), and the model tries again.
+4. **Turn it back into an image.** Inverse PCA gives 28×28 pixels, then a threshold and the removal of small isolated spots clean them up.
 
-### **Core Capabilities**
-* 🎯 **Conditional Generation**: Choose exactly which digit to generate (0-9).
-* 🎨 **High Quality**: Rejection sampling + image cleaning for artifact-free results.
-* 💾 **Lightweight**: Models are 5-15 MB (10-100× smaller than GANs).
-* 🔬 **Classical ML**: Uses PCA + KDE instead of neural networks.
-* ⚙️ **Auto-Tuned**: Bandwidth optimization via cross-validation.
-* 🌐 **Web Interface**: Real-time generation in your browser.
+The formulas and implementation choices are in [TECHNICAL.md](TECHNICAL.md).
 
-### **Technical Highlights**
-* **PCA**: Dimensionality reduction (784D → 50D) retaining ~82% variance.
-* **KDE**: Kernel Density Estimation with Gaussian kernel.
-* **Rejection Sampling**: Three quality levels (Light/Medium/Strict).
-* **Image Cleaning**: Bilateral denoising + morphological operations.
-* **Two Architectures**: Global (single model) vs Conditional (one per digit).
-
----
-
-## 🎬 Demo
-
-### **Interactive Generation**
-
-![Samples Mosaic](assets/samples_mosaic.png)
-*100 unique digits generated with our conditional model*
-
-### **Quality Improvement**
-
-![Comparison](assets/comparison_banner.png)
-*Before and after: image cleaning*
-
----
-
-## 🚀 Quick Start
-
-### **Prerequisites**
-- Python 3.8+
-- pip
-- 2GB RAM minimum
-
-### **Installation**
+## Run it locally
 
 ```bash
-# Clone the repository
 git clone https://github.com/sofianebeloucif/ThisNumberDoesNotExist.git
 cd ThisNumberDoesNotExist
+```
 
-# Create virtual environment (recommended)
+### Demo
+
+The page is static, so Python is all you need to serve it. Open http://localhost:8000 after running:
+
+```bash
+python -m http.server -d web
+```
+
+### Python
+
+```bash
 python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# or
-venv\Scripts\activate     # Windows
-
-# Install dependencies
+source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### **Training Models**
+The trained models are in the repository. From its root, this writes eight sevens to `sevens.png`:
+
+```python
+import numpy as np
+from PIL import Image
+
+from src.generator import ConditionalGenerator
+
+generator = ConditionalGenerator.load("models/conditional_generator.pkl")
+sevens = generator.generate(digit=7, n_samples=8)  # (8, 28, 28), from 0 to 1
+
+strip = Image.fromarray((np.hstack(sevens) * 255).astype("uint8"))
+strip.resize((8 * 112, 112), Image.NEAREST).save("sevens.png")
+```
+
+scikit-learn may warn that the models were saved with another version. The tests check that the densities are still right.
+
+`GlobalGenerator` works the same way with a single KDE for all digits, so you cannot choose which one you get.
+
+### Training
+
+The notebook downloads MNIST, trains both models and overwrites the files in `models/`:
 
 ```bash
-# Launch Jupyter
+pip install -r requirements-train.txt
 jupyter notebook notebooks/train_and_compare.ipynb
 ```
 
-The notebook will:
-1. ✅ Auto-optimize bandwidth via **5-fold cross-validation**
-2. ✅ Train both Global and Conditional generators
-3. ✅ Compare performance (speed, size, quality)
-4. ✅ Generate visualizations
-5. ✅ Save models to `models/`
-
-⏱️ **Training time**: ~3-5 minutes on CPU
-
-### **Running Web App (Local)**
+Then update the files used by the demo:
 
 ```bash
-cd app
-python app.py
+python -m scripts.export_web_model
 ```
 
-Open: **http://localhost:5000**
+### Tests
 
----
+The JavaScript generator is tested against values computed by the Python one. `npm test` needs Node.js but no packages.
 
-## 🎮 Usage
-
-### **Basic Controls**
-- **Mode Selection**: Global (random) or Conditional (choose digit)
-- **Digit Picker**: Select 0-9 (conditional mode only)
-- **Rejection Sampling**: Toggle quality filtering
-- **Image Cleaning**: Remove artifacts (light/medium/aggressive)
-
-### **Python API**
-
-```python
-from src.generator import GlobalGenerator, ConditionalGenerator
-
-# --- Global Generator ---
-global_gen = GlobalGenerator.load('models/global_generator.pkl')
-
-# Generate 10 random digits
-images = global_gen.generate(
-    n_samples=10,
-    use_rejection=True,
-    percentile=25,
-    clean_images=True,
-    cleaning_method='medium'
-)
-
-# --- Conditional Generator ---
-cond_gen = ConditionalGenerator.load('models/conditional_generator.pkl')
-
-# Generate 10 sevens
-sevens = cond_gen.generate(
-    digit=7,
-    n_samples=10,
-    use_rejection=True,
-    percentile=25,
-    clean_images=True,
-    cleaning_method='medium'
-)
-
-# Generate all digits (10 of each)
-all_digits = cond_gen.generate_all(n_samples_per_digit=10)
+```bash
+pip install pytest
+pytest
+npm test
 ```
 
----
+## Results
 
-## 🛠️ Architecture
+![Eight draws of each digit, from 0 to 9](assets/samples_mosaic.png)
 
-### **Pipeline Overview**
+*Eight draws of each digit with the default settings and a fixed seed, not hand-picked.*
 
-```
-MNIST (60k images, 28×28)
-    ↓
-[ PCA: 784D → 50D ]  (~82% variance retained)
-    ↓
-[ KDE: Density Estimation ]  (Gaussian kernel, optimized bandwidth)
-    ↓
-[ Sampling + Rejection ]  (Filter by log-likelihood)
-    ↓
-[ PCA Inverse: 50D → 784D ]
-    ↓
-[ Image Cleaning ]  (Denoise + threshold + morphology)
-    ↓
-Generated Image (28×28)
-```
+| Model | Training images kept | Size |
+|---|---|---|
+| Conditional, one KDE per digit | 10 × 5,000 | 21.8 MB |
+| Global, one KDE | 10,000 | 4.6 MB |
+| Browser version of the conditional model | 10 × 5,000 | 2.7 MB |
 
-### **Two Architectures**
+- The 50 PCA components keep about 82% of the variance of MNIST.
+- The three filter levels accept about 90%, 75% and 50% of the draws, as intended.
 
-| Architecture | Description | Model Size | Training Time | Use Case |
-|--------------|-------------|------------|---------------|----------|
-| **🌍 Global** | Single KDE for all digits | ~5 MB | ~3s | Random generation |
-| **🎯 Conditional** | 10 KDE (one per digit) | ~15 MB | ~10s | Targeted generation |
+## Limits
 
----
+- **Every image starts from a real MNIST digit.** The model adds noise to existing digits; it does not learn how to write new ones.
+- **"More likely" does not mean "more realistic".** The density mostly reflects how much noise was added. Some draws that pass the filter are hard to read, as the mosaic shows.
+- **The amount of noise may not be the best one.** 0.5 is the smallest value tried during training, so a lower one may work better.
+- **Image quality has not been measured**, with FID or any other score.
 
----
+## Contributing
 
-## 🎯 Rejection Sampling
+Bug reports, ideas and pull requests are welcome: [open an issue](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/issues) to get started.
 
-Improve generation quality by filtering samples based on log-likelihood.
-
-| Level | Percentile | Acceptance Rate | Speed |
-|-------|-----------|-----------------|---------|
-| 🟢 **Light** | 10% | ~85% | Fast ⚡ |
-| 🟡 **Medium** | 25% | ~65% | Normal |
-| 🔴 **Strict** | 50% | ~45% | Slower |
-
-**Formula:**
-$$
-\text{Accept if: } \log p(x) \geq \text{threshold}_{\text{percentile}}
-$$
-
-Where $p(x)$ is the KDE-estimated probability density.
-
----
-
-## 🧹 Image Cleaning
-
-Post-process generated images to eliminate artifacts.
-
-### **Cleaning Methods**
-
-| Method | Pipeline | Effect                                  | Speed |
-|--------|----------|-----------------------------------------|-------|
-| **🟢 Light** | Threshold (0.2) | Minimal cleanup                         | Fast |
-| **🟡 Medium** | Threshold (0.25) + Small components removal | Balanced                                | Normal |
-| **🔴 Aggressive** | Bilateral denoise + Threshold (0.3) + Morphology | Maximum quality but risk of degradation | Slower |
-
-**Recommended:** Medium for general use, Aggressive if many artifacts persist.
-
----
-
-## 📚 Documentation
-
-### **Algorithm Details**
-
-**Kernel Density Estimation (KDE)**
-$$
-\hat{f}(x) = \frac{1}{nh} \sum_{i=1}^{n} K\left(\frac{x - x_i}{h}\right)
-$$
-
-Where:
-- $K$ is the Gaussian kernel
-- $h$ is the bandwidth (auto-optimized via grid search)
-- $n$ is the number of training samples
-
-**Cross-Validation for Bandwidth**
-```python
-bandwidths = np.linspace(0.5, 2.5, 10)
-grid = GridSearchCV(KernelDensity(), {'bandwidth': bandwidths}, cv=5)
-grid.fit(data)
-optimal_bandwidth = grid.best_params_['bandwidth']
-```
-
-### **Biome Mapping Analogy**
-
-Similar to terrain generation, our model maps the latent space into "digit biomes":
-
-```
-if log_density < threshold_10% → Reject
-elif log_density < threshold_25% → Accept (Light)
-elif log_density < threshold_50% → Accept (Medium)
-else → Accept (Strict)
-```
-
-See [Technical Documentation](docs/TECHNICAL.md) for deep dive.
-
----
-
-
-## 🤝 Contributing
-
-Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-### **Ideas for Enhancement**
-- [ ] Fashion-MNIST support
-- [ ] CIFAR-10 (color images)
-- [ ] FID/IS metrics
-- [ ] Docker container
-- [ ] Latent space interpolation
-- [ ] Style transfer
-- [ ] Multi-modal generation (digits + letters)
-- [ ] Mobile app (iOS/Android)
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License - see [LICENSE](LICENSE) for details.
-
----
-
-## 👤 Author
+## Author
 
 **Sofiane Beloucif**
-- 🌐 Portfolio: [sofianebeloucif.com](https://sofianebeloucif.com)
-- 💼 GitHub: [@SofianeBeloucif](https://github.com/sofianebeloucif)
-- 🚀 Live Demo: [ThisNumberDoesNotExist](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/)
 
----
+- Portfolio: [sofianebeloucif.com](https://sofianebeloucif.com)
+- GitHub: [@SofianeBeloucif](https://github.com/sofianebeloucif)
 
-## 🙏 Acknowledgments
+Thanks to Yann LeCun and co-authors for [MNIST](http://yann.lecun.com/exdb/mnist/), to the [scikit-learn](https://scikit-learn.org/) team, and to [This Person Does Not Exist](https://thispersondoesnotexist.com/) for the idea.
 
-* **Yann LeCun** for MNIST dataset: [http://yann.lecun.com/exdb/mnist/](http://yann.lecun.com/exdb/mnist/)
-* **scikit-learn** team for excellent ML tools: [https://scikit-learn.org/](https://scikit-learn.org/)
-* **ThisPersonDoesNotExist** for inspiration: [https://thispersondoesnotexist.com/](https://thispersondoesnotexist.com/)
-* Sebastian Lague's procedural generation tutorials
+## License and citation
 
----
-
-## 📖 Citation
-
-If you use this project in your research, please cite:
+[MIT](LICENSE). To cite this project:
 
 ```bibtex
-@misc{thisnumberdoesnotexist2024,
+@misc{thisnumberdoesnotexist2025,
   author = {Beloucif, Sofiane},
   title = {This Number Does Not Exist: MNIST Generation with PCA + KDE},
-  year = {2024},
+  year = {2025},
   publisher = {GitHub},
   url = {https://github.com/sofianebeloucif/ThisNumberDoesNotExist}
 }
 ```
-
-
----
-
-<div align="center">
-
-### ⭐ Star this repo if you find it useful!
-
-[![GitHub stars](https://img.shields.io/github/stars/sofianebeloucif/ThisNumberDoesNotExist?style=social)](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/stargazers)
-
-**Made with ❤️ and lots of ☕**
-
-[🎮 Try the Demo](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/) • [📖 Read the Docs](docs/TECHNICAL.md) • [🐛 Report Bug](https://github.com/sofianebeloucif/ThisNumberDoesNotExist/issues)
-
-</div>
