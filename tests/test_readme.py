@@ -1,4 +1,5 @@
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -19,10 +20,11 @@ def _relative_links(text):
 
 def test_python_example_runs(tmp_path, monkeypatch):
     # The example reads models/ and may write files in the current directory
-    (tmp_path / "models").symlink_to(ROOT / "models")
+    shutil.copytree(ROOT / "models", tmp_path / "models")
     monkeypatch.chdir(tmp_path)
 
-    blocks = FENCED_BLOCK.findall((ROOT / "README.md").read_text())
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    blocks = FENCED_BLOCK.findall(readme)
     examples = [code for language, code in blocks if language == "python"]
     assert examples
     for code in examples:
@@ -31,6 +33,6 @@ def test_python_example_runs(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("name", ["README.md", "TECHNICAL.md"])
 def test_relative_links_exist(name):
-    links = _relative_links((ROOT / name).read_text())
+    links = _relative_links((ROOT / name).read_text(encoding="utf-8"))
     assert links
     assert [link for link in links if not (ROOT / link).exists()] == []

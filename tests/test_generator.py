@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from src.generator import sample_with_rejection
+from src.generator import PERCENTILES, sample_with_rejection
 
 
 @pytest.mark.parametrize("digit", range(10))
@@ -21,7 +21,7 @@ def test_global_acceptance_matches_percentile(global_gen, p):
     assert accepted == pytest.approx(1 - p / 100, abs=0.06)
 
 
-def test_generated_images_pass_the_filter_shape_and_range(cond_gen):
+def test_generated_images_shape_and_range(cond_gen):
     img = cond_gen.generate(7, n_samples=4, percentile=50)
     assert img.shape == (4, 28, 28)
     assert img.min() >= 0 and img.max() <= 1
@@ -30,6 +30,22 @@ def test_generated_images_pass_the_filter_shape_and_range(cond_gen):
 def test_impossible_threshold_raises(cond_gen):
     with pytest.raises(RuntimeError):
         sample_with_rejection(cond_gen.kde_models[0], 1, np.inf)
+
+
+# No draw can pass these thresholds: images would mean the filter is skipped
+IMPOSSIBLE = {p: np.inf for p in PERCENTILES}
+
+
+def test_conditional_generate_applies_the_filter(cond_gen, monkeypatch):
+    monkeypatch.setattr(cond_gen, "thresholds", lambda digit: IMPOSSIBLE)
+    with pytest.raises(RuntimeError):
+        cond_gen.generate(7)
+
+
+def test_global_generate_applies_the_filter(global_gen, monkeypatch):
+    monkeypatch.setattr(global_gen, "thresholds", lambda: IMPOSSIBLE)
+    with pytest.raises(RuntimeError):
+        global_gen.generate()
 
 
 def test_unknown_percentile_raises(cond_gen):
