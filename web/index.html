@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThisNumberDoesNotExist</title>
+  <meta name="description" content="Handwritten digits nobody ever wrote, computed in your browser without a neural network.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ThisNumberDoesNotExist">
+  <meta property="og:description" content="Handwritten digits nobody ever wrote, computed in your browser without a neural network.">
+  <meta property="og:url" content="https://sofianebeloucif.github.io/ThisNumberDoesNotExist/">
+  <meta property="og:image" content="https://sofianebeloucif.github.io/ThisNumberDoesNotExist/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7'%3E%3Cpath fill='%23050505' d='M0 0h7v7H0z'/%3E%3Cpath stroke='%23fff' fill='none' d='M2.5 1.5h2v4h-2z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="screen">
+    <header>
+      <h1>ThisNumberDoesNotExist</h1>
+      <nav>
+        <a href="#how" data-i18n="how">How it works</a>
+        <a href="https://github.com/sofianebeloucif/ThisNumberDoesNotExist">GitHub</a>
+        <span class="languages">
+          <button type="button" data-set="lang" data-value="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
+          /
+          <button type="button" data-set="lang" data-value="fr" lang="fr" aria-label="Français" aria-pressed="false">FR</button>
+        </span>
+      </nav>
+    </header>
+
+    <main>
+      <div class="hero">
+        <canvas id="image" width="28" height="28" role="img" hidden></canvas>
+        <p id="status" role="status"></p>
+        <noscript><p>This demo needs JavaScript to draw digits.</p></noscript>
+      </div>
+
+      <div class="controls">
+        <div class="choices digits" id="digits" role="group">
+          <button type="button" data-set="digit" data-value="random" data-i18n="random" aria-pressed="true">Random</button>
+          <button type="button" data-set="digit" data-value="0" aria-pressed="false">0</button>
+          <button type="button" data-set="digit" data-value="1" aria-pressed="false">1</button>
+          <button type="button" data-set="digit" data-value="2" aria-pressed="false">2</button>
+          <button type="button" data-set="digit" data-value="3" aria-pressed="false">3</button>
+          <button type="button" data-set="digit" data-value="4" aria-pressed="false">4</button>
+          <button type="button" data-set="digit" data-value="5" aria-pressed="false">5</button>
+          <button type="button" data-set="digit" data-value="6" aria-pressed="false">6</button>
+          <button type="button" data-set="digit" data-value="7" aria-pressed="false">7</button>
+          <button type="button" data-set="digit" data-value="8" aria-pressed="false">8</button>
+          <button type="button" data-set="digit" data-value="9" aria-pressed="false">9</button>
+        </div>
+        <button type="button" id="go" disabled>Another one</button>
+        <details>
+          <summary data-i18n="settings">Advanced settings</summary>
+          <div class="settings">
+            <div role="group" aria-labelledby="filter" aria-describedby="filter-help">
+              <p id="filter" data-i18n="filter">Filter</p>
+              <div class="choices">
+                <button type="button" data-set="percentile" data-value="0" data-i18n="none" aria-pressed="false">None</button>
+                <button type="button" data-set="percentile" data-value="10" aria-pressed="false">10%</button>
+                <button type="button" data-set="percentile" data-value="25" aria-pressed="true">25%</button>
+                <button type="button" data-set="percentile" data-value="50" aria-pressed="false">50%</button>
+              </div>
+              <p class="note" id="filter-help" data-i18n="filterHelp">Share of the least likely draws that is rejected. Higher is stricter.</p>
+            </div>
+            <div role="group" aria-labelledby="cleaning">
+              <p id="cleaning" data-i18n="cleaning">Cleaning</p>
+              <div class="choices">
+                <button type="button" data-set="cleaning" data-value="none" data-i18n="none" aria-pressed="false">None</button>
+                <button type="button" data-set="cleaning" data-value="light" data-i18n="light" aria-pressed="false">Light</button>
+                <button type="button" data-set="cleaning" data-value="medium" data-i18n="medium" aria-pressed="true">Medium</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="about">
+        <p class="intro" data-i18n="intro">Nobody ever wrote this digit. It was computed in your browser, without a neural network.</p>
+        <div aria-live="polite"><p id="rank"></p></div>
+        <div class="plot">
+          <svg id="chart" viewBox="0 0 400 168" role="img" aria-labelledby="rank"></svg>
+          <div id="tip" aria-hidden="true" hidden></div>
+        </div>
+        <p class="note" id="rejected"></p>
+      </div>
+    </main>
+  </div>
+
+  <section id="how">
+    <h2 data-i18n="how">How it works</h2>
+    <ol>
+      <li data-i18n="how1">The model picks a real digit from MNIST, summed up as 50 numbers.</li>
+      <li data-i18n="how2">It adds random noise to those numbers, and rejects the least likely results.</li>
+      <li data-i18n="how3">It turns the numbers back into an image and removes stray marks.</li>
+    </ol>
+  </section>
+</body>
+</html>
