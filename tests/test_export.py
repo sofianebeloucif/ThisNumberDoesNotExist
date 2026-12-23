@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 from sklearn.neighbors import KernelDensity
 
-from scripts.export_web_model import EXPORTED_FILES, check, load_web_model
+from scripts.export_web_model import (EXPORTED_FILES, HIST_RANGE, _histogram,
+                                      check, load_web_model)
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_DIR = ROOT / "web"
@@ -51,6 +52,17 @@ def test_quantiles_and_histogram(meta):
     for d in meta["digits"]:
         assert d["quantiles"] == sorted(d["quantiles"]) and len(d["quantiles"]) == 101
         assert len(d["hist"]) == 30 and sum(d["hist"]) == pytest.approx(100, abs=0.5)
+
+
+@pytest.mark.parametrize("outlier", [HIST_RANGE[0] - 5, HIST_RANGE[1] + 5])
+def test_histogram_rejects_a_range_that_misses_draws(outlier):
+    densities = np.full(2000, np.mean(HIST_RANGE))
+    densities[:20] = outlier  # exactly 1%: accepted
+    assert sum(_histogram(3, densities)) == pytest.approx(100)
+
+    densities[20] = outlier
+    with pytest.raises(ValueError, match="digit 3.*HIST_RANGE"):
+        _histogram(3, densities)
 
 
 def test_densities_are_exact(brute_force_log_density):

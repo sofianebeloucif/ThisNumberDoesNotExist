@@ -29,8 +29,11 @@ MODEL_BIN = "web/model.bin"
 REFERENCE_JSON = "tests/fixtures/reference.json"
 EXPORTED_FILES = (MODEL_JSON, MODEL_BIN, REFERENCE_JSON)
 
+# Log-densities covered by the chart of the page, chosen for a bandwidth of 0.5
 HIST_RANGE = (-60, -30)
 HIST_BINS = 30
+# Share of the draws of a digit that may fall outside of HIST_RANGE
+MAX_OUTLIERS = 0.01
 # Digit d takes its reference draw with seed REFERENCE_SEED + d
 REFERENCE_SEED = 1
 # Absorbs rounding differences between library versions
@@ -67,8 +70,16 @@ def load_web_model(directory):
     return {**meta, "components": components, "mean": mean, "points": points}
 
 
-def _histogram(densities):
+def _histogram(digit, densities):
     """Share of the densities in each bin, in %, outliers in the end bins"""
+    low, high = HIST_RANGE
+    outliers = np.mean((densities < low) | (densities > high))
+    if outliers > MAX_OUTLIERS:
+        raise ValueError(
+            f"{outliers:.1%} of the draws of digit {digit} have a log-density "
+            f"outside of HIST_RANGE {HIST_RANGE}: they go from "
+            f"{np.min(densities):.1f} to {np.max(densities):.1f}. "
+            f"Adjust HIST_RANGE to the new model.")
     counts, _ = np.histogram(np.clip(densities, *HIST_RANGE),
                              bins=HIST_BINS, range=HIST_RANGE)
     return np.round(100 * counts / len(densities), 2).tolist()
@@ -129,7 +140,7 @@ def build_export():
             "offset": offset,
             "count": count,
             "quantiles": np.round(quantiles, 6).tolist(),
-            "hist": _histogram(densities),
+            "hist": _histogram(digit, densities),
         })
         cases.append(_reference_case(digit, kde, components, mean))
         offset += count
