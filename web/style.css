@@ -200,6 +200,7 @@ summary {
 
 .plot {
   position: relative;
+  max-width: 400px;
 }
 
 svg {
@@ -290,6 +291,17 @@ svg .marker {
 
   .hero {
     width: min(64vw, 34vh);
+  }
+
+  /* Random on its own row, then two rows of five digits */
+  .digits {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(44px, 56px));
+  }
+
+  .digits [data-value='random'] {
+    grid-column: 1 / -1;
+    justify-self: center;
   }
 
   .intro {
