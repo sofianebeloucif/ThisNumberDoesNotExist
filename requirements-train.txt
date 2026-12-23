@@ -1,0 +1,5 @@
+-r requirements.txt
+tensorflow>=2.8.0
+matplotlib>=3.5.0
+jupyter>=1.0.0
+notebook>=6.4.0
