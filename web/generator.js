@@ -24,6 +24,24 @@ export function decodeModel(meta, buffer) {
   return { ...meta, components, mean, codes, points: [] };
 }
 
+// Fetch and decode the two model files found under baseUrl
+export async function loadModel(baseUrl, fetchFn = fetch) {
+  // An empty base URL means the current directory, not the site root
+  const base = baseUrl && !baseUrl.endsWith('/') ? `${baseUrl}/` : baseUrl;
+  const request = async (name) => {
+    const response = await fetchFn(base + name);
+    if (!response.ok) {
+      throw new Error(`Could not load ${name}: HTTP ${response.status}`);
+    }
+    return response;
+  };
+  const [meta, buffer] = await Promise.all([
+    request('model.json').then((response) => response.json()),
+    request('model.bin').then((response) => response.arrayBuffer()),
+  ]);
+  return decodeModel(meta, buffer);
+}
+
 // KDE training points of a digit, decoded on first use and then kept
 function pointsOf(model, digit) {
   if (!model.points[digit]) {

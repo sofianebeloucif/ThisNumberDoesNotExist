@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import { clean, decodeModel, generate, logDensity, rank, toImage }
-  from '../web/generator.js';
+import {
+  clean, decodeModel, generate, loadModel, logDensity, rank, toImage,
+} from '../web/generator.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url));
 const meta = JSON.parse(read('../web/model.json'));
@@ -160,4 +161,51 @@ test('gives up after 200 tries', () => {
   assert.throws(() => generate(unreachable, { digit: 2, rng }), /200 tries/);
   // One draw picks a training point, then two per component for the noise
   assert.equal(calls, 200 * (1 + 2 * meta.nComponents));
+});
+
+// Stands for fetch, serving the exported files; override replaces a response
+function fakeFetch(override = {}) {
+  const requested = [];
+  const fetchFn = async (url) => {
+    requested.push(url);
+    const name = url.split('/').pop();
+    if (override[name]) return override[name];
+    return new Response(name === 'model.json' ? JSON.stringify(meta) : buffer);
+  };
+  return { fetchFn, requested };
+}
+
+test('loads both files', async () => {
+  for (const baseUrl of ['demo', 'demo/']) {
+    const { fetchFn, requested } = fakeFetch();
+    const loaded = await loadModel(baseUrl, fetchFn);
+
+    assert.deepEqual(requested.sort(), ['demo/model.bin', 'demo/model.json']);
+    const { z, digit } = reference[0];
+    assert.equal(logDensity(loaded, digit, z), logDensity(model, digit, z));
+  }
+});
+
+test('an empty base URL stays relative', async () => {
+  const { fetchFn, requested } = fakeFetch();
+  await loadModel('', fetchFn);
+
+  assert.deepEqual(requested.sort(), ['model.bin', 'model.json']);
+});
+
+test('rejects on 404', async () => {
+  for (const name of ['model.json', 'model.bin']) {
+    const missing = new Response('Not found', { status: 404 });
+    const { fetchFn } = fakeFetch({ [name]: missing });
+
+    await assert.rejects(loadModel('.', fetchFn),
+      new RegExp(`${name}.*404`));
+  }
+});
+
+test('rejects on truncated body', async () => {
+  const truncated = new Response(buffer.slice(0, 1000));
+  const { fetchFn } = fakeFetch({ 'model.bin': truncated });
+
+  await assert.rejects(loadModel('.', fetchFn), /1000 bytes/);
 });
