@@ -1,0 +1,302 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: #050505;
+  color: #eaeaea;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid #4b8bff;
+  outline-offset: 2px;
+}
+
+/* The header and the demo fill the first screen */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100vh;
+  padding: 24px 32px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+
+h1 {
+  font-size: 16px;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: #a0a0a0;
+  font-size: 13px;
+}
+
+nav a {
+  padding: 4px 0;
+  color: inherit;
+}
+
+nav button {
+  padding: 4px 6px;
+}
+
+nav [aria-pressed='true'] {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template:
+    'hero about' 1fr
+    'controls controls' auto / minmax(0, 1fr) minmax(0, 400px);
+  gap: 24px 56px;
+  align-items: center;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.hero {
+  grid-area: hero;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: min(100%, 56vh);
+  aspect-ratio: 1;
+  color: #c4c4c4;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.digits {
+  justify-content: center;
+}
+
+.choices button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  color: #a0a0a0;
+  border-bottom: 2px solid transparent;
+}
+
+.choices [aria-pressed='true'] {
+  color: #fff;
+  border-color: #fff;
+}
+
+#go {
+  padding: 14px 34px;
+  background: #fff;
+  color: #000;
+  font-weight: 700;
+  border-radius: 4px;
+}
+
+#go:disabled {
+  background: #2a2a2a;
+  color: #a0a0a0;
+  cursor: default;
+}
+
+details {
+  width: 100%;
+  max-width: 720px;
+  font-size: 13px;
+}
+
+summary {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 8px;
+  color: #a0a0a0;
+  cursor: pointer;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px 48px;
+  padding-top: 18px;
+}
+
+/* Line the button texts up with the labels */
+.settings .choices {
+  margin-left: -12px;
+}
+
+.about {
+  grid-area: about;
+}
+
+.intro {
+  margin-bottom: 36px;
+  color: #c4c4c4;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* The minimum heights keep the layout still while the texts are empty */
+#rank {
+  min-height: 3em;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.plot {
+  position: relative;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+svg text {
+  font-size: 12px;
+  fill: #a0a0a0;
+}
+
+svg .marker {
+  fill: #fff;
+  font-weight: 700;
+}
+
+#tip {
+  position: absolute;
+  top: -30px;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  background: #eaeaea;
+  color: #050505;
+  font-size: 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.note {
+  margin-top: 12px;
+  color: #a0a0a0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#rejected {
+  min-height: 3.2em;
+}
+
+#how {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 48px 32px 72px;
+}
+
+#how h2 {
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+
+#how ol {
+  display: grid;
+  gap: 12px;
+  padding-left: 2em;
+  color: #c4c4c4;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Touch screens keep the hover style after a tap */
+@media (hover: hover) {
+  nav a:hover,
+  nav button:hover,
+  .choices button:hover,
+  summary:hover {
+    color: #fff;
+  }
+
+  #go:enabled:hover {
+    background: #d8d8d8;
+  }
+}
+
+@media (max-width: 760px) {
+  .screen {
+    padding: 18px 16px;
+  }
+
+  main {
+    grid-template: 'hero' 'controls' 'about' / minmax(0, 1fr);
+    gap: 20px;
+    align-content: start;
+  }
+
+  .hero {
+    width: min(64vw, 34vh);
+  }
+
+  .intro {
+    margin-bottom: 22px;
+  }
+
+  #how {
+    padding: 32px 16px 48px;
+  }
+}
