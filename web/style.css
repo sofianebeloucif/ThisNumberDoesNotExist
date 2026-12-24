@@ -77,52 +77,87 @@ nav [aria-pressed='true'] {
 
 main {
   flex: 1;
-  display: grid;
-  grid-template:
-    'hero about' 1fr
-    'controls controls' auto / minmax(0, 1fr) minmax(0, 400px);
-  gap: 24px 56px;
+  display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 24px;
   width: 100%;
   max-width: 1040px;
   margin: 0 auto;
 }
 
+/* As high as a single digit, so that the field stays in place while typing */
 .hero {
-  grid-area: hero;
-  justify-self: center;
+  --side: min(32vh, 300px);
   display: grid;
   place-items: center;
-  width: min(100%, 56vh);
-  aspect-ratio: 1;
+  width: 100%;
+  min-height: calc(var(--side) + 8px);
   color: #c4c4c4;
   font-size: 15px;
   line-height: 1.6;
   text-align: center;
 }
 
+#number {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+#number > * {
+  flex: 0 1 var(--side);
+  min-width: 0;
+}
+
+#number button {
+  padding-bottom: 6px;
+  border-bottom: 2px solid transparent;
+}
+
+#number [aria-pressed='true'] {
+  border-color: #fff;
+}
+
 canvas {
   display: block;
   width: 100%;
+  aspect-ratio: 1;
   image-rendering: pixelated;
 }
 
-.controls {
-  grid-area: controls;
+form {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+form > * {
+  height: 52px;
+  border: 1px solid #6a6a6a;
+  border-radius: 4px;
+}
+
+input {
+  width: 250px;
+  padding: 0 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+}
+
+input::placeholder {
+  color: #a0a0a0;
+  opacity: 1;
 }
 
 .choices {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-}
-
-.digits {
-  justify-content: center;
 }
 
 .choices button {
@@ -139,17 +174,26 @@ canvas {
 }
 
 #go {
-  padding: 14px 34px;
+  padding: 0 28px;
   background: #fff;
+  border-color: #fff;
   color: #000;
   font-weight: 700;
-  border-radius: 4px;
+}
+
+#download {
+  padding: 0 20px;
+}
+
+#go:disabled,
+#download:disabled {
+  border-color: #2a2a2a;
+  color: #a0a0a0;
+  cursor: default;
 }
 
 #go:disabled {
   background: #2a2a2a;
-  color: #a0a0a0;
-  cursor: default;
 }
 
 details {
@@ -179,20 +223,22 @@ summary {
 }
 
 .about {
-  grid-area: about;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: 20px 56px;
+  width: 100%;
+  padding-top: 24px;
+  border-top: 1px solid #333;
 }
 
 .intro {
-  margin-bottom: 36px;
   color: #c4c4c4;
   font-size: 15px;
   line-height: 1.6;
+  text-align: center;
 }
 
-/* The minimum heights keep the layout still while the texts are empty */
 #rank {
-  min-height: 3em;
-  margin-bottom: 12px;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.5;
@@ -240,12 +286,9 @@ svg .marker {
   line-height: 1.6;
 }
 
-#rejected {
-  min-height: 3.2em;
-}
-
+/* As wide as main, plus its own padding */
 #how {
-  max-width: 1040px;
+  max-width: 1104px;
   margin: 0 auto;
   padding: 48px 32px 72px;
 }
@@ -276,6 +319,10 @@ svg .marker {
   #go:enabled:hover {
     background: #d8d8d8;
   }
+
+  #download:enabled:hover {
+    border-color: #fff;
+  }
 }
 
 @media (max-width: 760px) {
@@ -284,28 +331,42 @@ svg .marker {
   }
 
   main {
-    grid-template: 'hero' 'controls' 'about' / minmax(0, 1fr);
     gap: 20px;
-    align-content: start;
+    justify-content: flex-start;
   }
 
   .hero {
-    width: min(64vw, 34vh);
+    --side: min(64vw, 34vh);
   }
 
-  /* Random on its own row, then two rows of five digits */
-  .digits {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(44px, 56px));
+  form {
+    width: 100%;
   }
 
-  .digits [data-value='random'] {
-    grid-column: 1 / -1;
-    justify-self: center;
+  input {
+    width: 100%;
+  }
+
+  #go {
+    flex: 1;
+    padding: 0 8px;
   }
 
   .intro {
-    margin-bottom: 22px;
+    text-align: left;
+  }
+
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Two lines each, to keep the chart in place when the texts change */
+  #rank {
+    min-height: 3em;
+  }
+
+  #rejected {
+    min-height: 3.2em;
   }
 
   #how {

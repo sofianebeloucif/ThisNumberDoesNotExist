@@ -96,3 +96,9 @@ test('the static page holds the English texts', () => {
   assert.ok(elements.length > 0);
   for (const [, key, text] of elements) assert.equal(text, t('en', key), key);
 });
+
+test('the static field holds the English texts', () => {
+  const [field] = html.match(/<input id="field"[^>]*>/);
+  assert.ok(field.includes(`placeholder="${t('en', 'placeholder')}"`));
+  assert.ok(field.includes(`aria-label="${t('en', 'field')}"`));
+});
