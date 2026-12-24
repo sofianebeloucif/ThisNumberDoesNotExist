@@ -1,0 +1,443 @@
+/* Latin subset of JetBrains Mono 2.304, licensed under fonts/OFL.txt */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/jetbrains-mono-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/jetbrains-mono-700.woff2') format('woff2');
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: #050505;
+  color: #eaeaea;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid #4b8bff;
+  outline-offset: 2px;
+}
+
+/* The header and the demo fill the first screen */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-height: 100vh;
+  padding: 24px 32px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+}
+
+h1 {
+  font-size: 16px;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: #a0a0a0;
+  font-size: 13px;
+}
+
+nav a {
+  padding: 4px 0;
+  color: inherit;
+}
+
+nav button {
+  padding: 4px 6px;
+}
+
+nav [aria-pressed='true'] {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+/* As high as a single digit, so that the field stays in place while typing */
+.hero {
+  --side: min(32vh, 300px);
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: calc(var(--side) + 8px);
+  color: #c4c4c4;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+#number {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+#number > * {
+  flex: 0 1 var(--side);
+  min-width: 0;
+}
+
+#number button {
+  padding-bottom: 6px;
+  border-bottom: 2px solid transparent;
+}
+
+#number [aria-pressed='true'] {
+  border-color: #fff;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+form > * {
+  height: 52px;
+  border: 1px solid #6a6a6a;
+  border-radius: 4px;
+}
+
+input {
+  width: 250px;
+  padding: 0 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+}
+
+input::placeholder {
+  color: #a0a0a0;
+  opacity: 1;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.choices button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  color: #a0a0a0;
+  border-bottom: 2px solid transparent;
+}
+
+.choices [aria-pressed='true'] {
+  color: #fff;
+  border-color: #fff;
+}
+
+#go {
+  padding: 0 28px;
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+  font-weight: 700;
+}
+
+#download {
+  padding: 0 20px;
+}
+
+#go:disabled,
+#download:disabled {
+  border-color: #2a2a2a;
+  color: #a0a0a0;
+  cursor: default;
+}
+
+#go:disabled {
+  background: #2a2a2a;
+}
+
+details {
+  width: 100%;
+  max-width: 720px;
+  font-size: 13px;
+}
+
+summary {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 4px 8px;
+  color: #a0a0a0;
+  cursor: pointer;
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px 48px;
+  padding-top: 18px;
+}
+
+/* Line the button texts up with the labels */
+.settings .choices {
+  margin-left: -12px;
+}
+
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: 20px 56px;
+  width: 100%;
+  padding-top: 24px;
+  border-top: 1px solid #333;
+}
+
+.intro {
+  color: #c4c4c4;
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+#rank {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.plot {
+  position: relative;
+  max-width: 400px;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+svg text {
+  font-size: 12px;
+  fill: #a0a0a0;
+}
+
+svg .marker {
+  fill: #fff;
+  font-weight: 700;
+}
+
+#tip {
+  position: absolute;
+  top: -30px;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  background: #eaeaea;
+  color: #050505;
+  font-size: 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.note {
+  margin-top: 12px;
+  color: #a0a0a0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* As wide as main, plus its own padding */
+#how {
+  max-width: 1104px;
+  margin: 0 auto;
+  padding: 48px 32px 72px;
+}
+
+#how h2 {
+  margin-bottom: 18px;
+  font-size: 16px;
+}
+
+#how h3 {
+  margin-bottom: 6px;
+  color: #eaeaea;
+  font-size: 15px;
+}
+
+#how p {
+  max-width: 46em;
+  color: #c4c4c4;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+#how ol {
+  display: grid;
+  gap: 28px;
+  margin: 28px 0;
+  padding-left: 2em;
+}
+
+#how li::marker {
+  color: #a0a0a0;
+  font-size: 15px;
+}
+
+#how a {
+  color: inherit;
+}
+
+figure {
+  max-width: 720px;
+  margin-top: 20px;
+}
+
+figure path {
+  fill: none;
+}
+
+figure .kept {
+  fill: #3a3a3a;
+}
+
+figure .hills {
+  stroke: #8a8a8a;
+}
+
+figure .sum {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+figure .threshold {
+  stroke: #a0a0a0;
+  stroke-dasharray: 6 5;
+}
+
+figure .points {
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+/* Touch screens keep the hover style after a tap */
+@media (hover: hover) {
+  nav a:hover,
+  nav button:hover,
+  .choices button:hover,
+  summary:hover {
+    color: #fff;
+  }
+
+  #go:enabled:hover {
+    background: #d8d8d8;
+  }
+
+  #download:enabled:hover {
+    border-color: #fff;
+  }
+}
+
+@media (max-width: 760px) {
+  .screen {
+    padding: 18px 16px;
+  }
+
+  main {
+    gap: 20px;
+    justify-content: flex-start;
+  }
+
+  .hero {
+    --side: min(64vw, 34vh);
+  }
+
+  form {
+    width: 100%;
+  }
+
+  input {
+    width: 100%;
+  }
+
+  #go {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  .intro {
+    text-align: left;
+  }
+
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Two lines each, to keep the chart in place when the texts change */
+  #rank {
+    min-height: 3em;
+  }
+
+  #rejected {
+    min-height: 3.2em;
+  }
+
+  #how {
+    padding: 32px 16px 48px;
+  }
+}

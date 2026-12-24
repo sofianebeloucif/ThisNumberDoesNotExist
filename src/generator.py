@@ -8,6 +8,76 @@ from typing import BinaryIO
 from sklearn.decomposition import PCA
 from sklearn.neighbors import KernelDensity
 
+from .image_processing import ImageCleaner
+
+# Rejection filter levels: share of KDE draws that are rejected
+PERCENTILES = (10, 25, 50)
+
+
+def exact_kde(points, bandwidth):
+    """
+    Gaussian KDE that sums over every point
+
+    With the default tree, scikit-learn overestimates some log-densities by
+    several units on 50-dimensional data. A single leaf holding all the
+    points avoids it.
+    """
+    kde = KernelDensity(bandwidth=bandwidth, kernel='gaussian',
+                        leaf_size=len(points))
+    return kde.fit(points)
+
+
+def calibration_densities(kde, n=2000, seed=0):
+    """
+    Sorted log-densities of fresh draws from the KDE
+
+    Calibrating on the training points would overstate the densities (each
+    point sits on its own kernel), and no new draw would ever be accepted.
+    """
+    return np.sort(kde.score_samples(kde.sample(n, random_state=seed)))
+
+
+def sample_with_rejection(kde, n_samples, threshold, max_tries=200):
+    """
+    Draw samples whose log-density is at least the threshold
+
+    Returns an array of shape (n_samples, d). Raises RuntimeError if
+    n_samples * max_tries draws are not enough.
+    """
+    accepted = []
+    n_accepted = 0
+    budget = n_samples * max_tries
+
+    while n_accepted < n_samples:
+        if budget <= 0:
+            raise RuntimeError(
+                f"Only {n_accepted}/{n_samples} samples reached density "
+                f"{threshold} after {n_samples * max_tries} draws"
+            )
+        batch_size = min(n_samples * 10, 1000, budget)
+        candidates = kde.sample(batch_size)
+        kept = candidates[kde.score_samples(candidates) >= threshold]
+        accepted.append(kept)
+        n_accepted += len(kept)
+        budget -= batch_size
+
+    return np.concatenate(accepted)[:n_samples]
+
+
+def _as_exact(kde):
+    """Rebuild a pickled KDE, whose tree may be inaccurate, from its points"""
+    return exact_kde(np.asarray(kde.tree_.data), kde.bandwidth)
+
+
+def _thresholds_for(kde):
+    densities = calibration_densities(kde)
+    return {p: float(np.percentile(densities, p)) for p in PERCENTILES}
+
+
+def _check_percentile(percentile):
+    if percentile not in PERCENTILES:
+        raise ValueError(f"percentile must be one of {PERCENTILES}, got {percentile}")
+
 
 class GlobalGenerator:
     """
@@ -26,7 +96,7 @@ class GlobalGenerator:
         self.bandwidth = bandwidth
         self.pca = None
         self.kde = None
-        self.rejection_thresholds = None
+        self._thresholds = None
         self.is_trained = False
 
     def fit(self, X, n_samples_kde=10000):
@@ -52,18 +122,9 @@ class GlobalGenerator:
         X_kde = X_pca[indices]
 
         print(f"  → KDE ({n_samples_kde} samples)...")
-        self.kde = KernelDensity(bandwidth=self.bandwidth, kernel='gaussian')
-        self.kde.fit(X_kde)
+        self.kde = exact_kde(X_kde, self.bandwidth)
 
-        # Compute rejection-sampling thresholds
-        print("  → Computing thresholds...")
-        densities = self.kde.score_samples(X_pca[:1000])
-        self.rejection_thresholds = {
-            10: np.percentile(densities, 10),
-            25: np.percentile(densities, 25),
-            50: np.percentile(densities, 50)
-        }
-
+        self._thresholds = None
         self.is_trained = True
         print("  ✓ Training complete")
 
@@ -85,11 +146,13 @@ class GlobalGenerator:
         if not self.is_trained:
             raise ValueError("The model must be trained first (call .fit())")
 
+        _check_percentile(percentile)
+
         if not use_rejection:
             samples_pca = self.kde.sample(n_samples)
         else:
-            threshold = self.rejection_thresholds[percentile]
-            samples_pca = self._rejection_sampling(n_samples, threshold)
+            threshold = self.thresholds()[percentile]
+            samples_pca = sample_with_rejection(self.kde, n_samples, threshold)
 
         # Reconstruct
         images_flat = self.pca.inverse_transform(samples_pca)
@@ -98,42 +161,21 @@ class GlobalGenerator:
 
         # Post-generation cleaning
         if clean_images:
-            from image_processing import ImageCleaner
             images = ImageCleaner.combined_cleaning(images, method=cleaning_method)
 
         return images
 
-    def _rejection_sampling(self, n_samples, threshold):
-        """Internal rejection sampling"""
-        accepted = []
-        attempts = 0
-        max_attempts = n_samples * 200
-
-        while len(accepted) < n_samples and attempts < max_attempts:
-            batch_size = min(n_samples * 10, 1000)
-            candidates = self.kde.sample(batch_size)
-            densities = self.kde.score_samples(candidates)
-
-            mask = densities >= threshold
-            accepted_batch = candidates[mask]
-            if len(accepted_batch) > 0:
-                accepted.extend(accepted_batch)
-            attempts += batch_size
-
-        # Fill if necessary
-        if len(accepted) < n_samples:
-            remaining = n_samples - len(accepted)
-            additional = self.kde.sample(remaining)
-            accepted.extend(additional)
-
-        return np.array(accepted[:n_samples])
+    def thresholds(self):
+        """Log-density threshold for each filter level, computed once"""
+        if self._thresholds is None:
+            self._thresholds = _thresholds_for(self.kde)
+        return self._thresholds
 
     def save(self, filepath):
         """Save the model"""
         data = {
             'pca': self.pca,
             'kde': self.kde,
-            'rejection_thresholds': self.rejection_thresholds,
             'n_components': self.n_components,
             'bandwidth': self.bandwidth,
             'bandwidth_optimized': True  # Flag to indicate if optimized
@@ -152,8 +194,7 @@ class GlobalGenerator:
 
         gen = cls(n_components=data['n_components'], bandwidth=data['bandwidth'])
         gen.pca = data['pca']
-        gen.kde = data['kde']
-        gen.rejection_thresholds = data['rejection_thresholds']
+        gen.kde = _as_exact(data['kde'])
         gen.is_trained = True
 
         print(f"✓ Model loaded: {filepath}")
@@ -180,7 +221,7 @@ class ConditionalGenerator:
         self.bandwidth = bandwidth
         self.pca = None
         self.kde_models = {}  # One KDE per class
-        self.rejection_thresholds = {}  # Thresholds per class
+        self._thresholds = {}  # Thresholds per class, filled on demand
         self.is_trained = False
 
     def fit(self, X, y, n_samples_kde=5000):
@@ -217,20 +258,11 @@ class ConditionalGenerator:
                 X_cls = X_cls[indices]
 
             # Train the KDE
-            kde = KernelDensity(bandwidth=self.bandwidth, kernel='gaussian')
-            kde.fit(X_cls)
-            self.kde_models[int(cls)] = kde
-
-            # Compute thresholds
-            densities = kde.score_samples(X_cls[:min(1000, len(X_cls))])
-            self.rejection_thresholds[int(cls)] = {
-                10: np.percentile(densities, 10),
-                25: np.percentile(densities, 25),
-                50: np.percentile(densities, 50)
-            }
+            self.kde_models[int(cls)] = exact_kde(X_cls, self.bandwidth)
 
             print(f"    Class {cls}: {len(X_cls)} samples")
 
+        self._thresholds = {}
         self.is_trained = True
         print("  ✓ Training complete")
 
@@ -256,13 +288,14 @@ class ConditionalGenerator:
         if digit not in self.kde_models:
             raise ValueError(f"Digit {digit} not available. Classes: {list(self.kde_models.keys())}")
 
+        _check_percentile(percentile)
         kde = self.kde_models[digit]
 
         if not use_rejection:
             samples_pca = kde.sample(n_samples)
         else:
-            threshold = self.rejection_thresholds[digit][percentile]
-            samples_pca = self._rejection_sampling(kde, n_samples, threshold)
+            threshold = self.thresholds(digit)[percentile]
+            samples_pca = sample_with_rejection(kde, n_samples, threshold)
 
         # Reconstruct
         images_flat = self.pca.inverse_transform(samples_pca)
@@ -271,35 +304,15 @@ class ConditionalGenerator:
 
         # Post-generation cleaning
         if clean_images:
-            from image_processing import ImageCleaner
             images = ImageCleaner.combined_cleaning(images, method=cleaning_method)
 
         return images
 
-    def _rejection_sampling(self, kde, n_samples, threshold):
-        """Internal rejection sampling"""
-        accepted = []
-        attempts = 0
-        max_attempts = n_samples * 200
-
-        while len(accepted) < n_samples and attempts < max_attempts:
-            batch_size = min(n_samples * 10, 1000)
-            candidates = kde.sample(batch_size)
-            densities = kde.score_samples(candidates)
-
-            mask = densities >= threshold
-            accepted_batch = candidates[mask]
-            if len(accepted_batch) > 0:
-                accepted.extend(accepted_batch)
-            attempts += batch_size
-
-        # Fill if necessary
-        if len(accepted) < n_samples:
-            remaining = n_samples - len(accepted)
-            additional = kde.sample(remaining)
-            accepted.extend(additional)
-
-        return np.array(accepted[:n_samples])
+    def thresholds(self, digit):
+        """Log-density threshold for each filter level of a digit, computed once"""
+        if digit not in self._thresholds:
+            self._thresholds[digit] = _thresholds_for(self.kde_models[digit])
+        return self._thresholds[digit]
 
     def generate_all(self, n_samples_per_digit=1, use_rejection=True, percentile=25):
         """
@@ -329,7 +342,6 @@ class ConditionalGenerator:
         Returns:
             cleaned images (N, 28, 28)
         """
-        from image_processing import ImageCleaner
         return ImageCleaner.combined_cleaning(images, method=method)
 
     def save(self, filepath):
@@ -337,7 +349,6 @@ class ConditionalGenerator:
         data = {
             'pca': self.pca,
             'kde_models': self.kde_models,
-            'rejection_thresholds': self.rejection_thresholds,
             'n_components': self.n_components,
             'bandwidth': self.bandwidth,
             'bandwidth_optimized': True
@@ -356,8 +367,8 @@ class ConditionalGenerator:
 
         gen = cls(n_components=data['n_components'], bandwidth=data['bandwidth'])
         gen.pca = data['pca']
-        gen.kde_models = data['kde_models']
-        gen.rejection_thresholds = data['rejection_thresholds']
+        gen.kde_models = {digit: _as_exact(kde)
+                          for digit, kde in data['kde_models'].items()}
         gen.is_trained = True
 
         print(f"✓ Model loaded: {filepath}")
@@ -401,39 +412,3 @@ def compare_generators(global_gen, conditional_gen, n_samples=10):
     results['conditional']['images'] = images_cond
 
     return results
-
-
-if __name__ == "__main__":
-    """Classes test"""
-    from tensorflow import keras
-
-    print("="*70)
-    print("GENERATOR CLASSES TEST")
-    print("="*70)
-
-    # Load MNIST
-    print("\nLoading MNIST...")
-    (x_train, y_train), (x_test, y_test) = keras.datasets.mnist.load_data()
-    x_train_flat = x_train.reshape(-1, 784) / 255.0
-
-    # Test GlobalGenerator
-    print("\n" + "="*70)
-    print("Testing GlobalGenerator")
-    print("="*70)
-    global_gen = GlobalGenerator(n_components=50, bandwidth=1.2)
-    global_gen.fit(x_train_flat[:10000])  # Subset for testing
-    images = global_gen.generate(n_samples=5)
-    print(f"✓ Generated {len(images)} images, shape: {images.shape}")
-
-    # Test ConditionalGenerator
-    print("\n" + "="*70)
-    print("Testing ConditionalGenerator")
-    print("="*70)
-    cond_gen = ConditionalGenerator(n_components=50, bandwidth=1.2)
-    cond_gen.fit(x_train_flat[:10000], y_train[:10000])
-    images_7 = cond_gen.generate(digit=7, n_samples=5)
-    print(f"✓ Generated {len(images_7)} images of digit 7, shape: {images_7.shape}")
-
-    print("\n" + "="*70)
-    print("✅ All tests passed!")
-    print("="*70)
