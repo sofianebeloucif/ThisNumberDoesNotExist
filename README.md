@@ -14,22 +14,27 @@ Handwritten digits that nobody wrote, generated without a neural network: a real
 
 ## How it works
 
-Generating an image comes down to drawing a point from a probability distribution. If you can estimate that distribution, you do not need a neural network.
+Generating an image means sampling from a probability distribution. Here, that distribution is estimated with classical statistics.
 
 ```mermaid
 flowchart LR
-    A["784 pixels"] -- PCA --> B["50 numbers"]
-    B -- KDE --> C["Density<br/>landscape"]
-    C -- random draw --> D{"High<br/>enough?"}
+    A["784 pixels"] -- PCA --> B["50 components"]
+    B -- KDE --> C["Estimated<br/>density"]
+    C -- sampling --> D{"Log-density<br/>above threshold?"}
     D -- no --> C
-    D -- yes --> E["New digit"]
+    D -- yes --> E["Inverse PCA<br/>and cleaning"]
 ```
 
-1. **An image is a point.** A 28×28 digit is a list of 784 numbers, so a point in a space of 784 dimensions. That space is so vast that even the 60,000 MNIST digits are lost in it, like a few grains of sand in a galaxy.
-2. **Shrink the space (PCA).** Most pixels are redundant: the background stays black and the strokes are continuous. PCA keeps the 50 directions in which digits differ the most, and about 82% of the variance.
-3. **Build a landscape (KDE).** Place a small hill, a Gaussian of standard deviation 0.5, on each real digit. Added together, the hills form a density landscape: high where digits are common, flat where there are none. There is one landscape per digit, made of 5,000 hills.
-4. **Roll the dice, and filter.** Pick a hill at random, then a random spot on it. If the landscape is too low there, reject the draw and roll again: 25% of the draws are rejected by default (10% or 50% on request).
-5. **Turn it back into an image.** Inverse PCA gives 28×28 pixels, then a threshold and the removal of small isolated spots clean them up.
+1. **An unknown distribution.** A 28×28 image is a vector of 784 pixels, and the MNIST digits are treated as samples from an unknown probability distribution. In 784 dimensions, 60,000 images are far too sparse to estimate its density reliably: this is the curse of dimensionality.
+2. **Dimensionality reduction (PCA).** Pixels are strongly correlated. Principal component analysis projects each image onto the 50 orthogonal directions of largest variance, which keep about 82% of the total variance.
+3. **Density estimation (KDE).** Kernel density estimation assumes no parametric form for the distribution. It averages Gaussian kernels centered on the training examples $z_i$. Each digit has its own density, with $n = 5000$ examples and a bandwidth $h = 0.5$:
+
+   ```math
+   \hat{p}(z) = \frac{1}{n} \sum_{i=1}^{n} \mathcal{N}(z;\, z_i,\, h^2 I)
+   ```
+
+4. **Sampling and rejection.** This density is a mixture of Gaussians, so it can be sampled directly: pick an example uniformly at random, then add Gaussian noise of variance $h^2$ to each component. The draw is rejected if its log-density is below a threshold, by default the 25th percentile of the model's own draws (10th or 50th on request).
+5. **Reconstruction.** The inverse PCA transform gives 784 pixels, then thresholding and the removal of small connected components clean the image.
 
 The full story is in the article [Generating Images Without Neural Networks: A Probabilistic Approach](https://medium.com/@sofiane.beloucif.contact/generating-images-without-neural-networks-a-probabilistic-approach-3a4ed5771a69). The formulas and implementation choices are in [TECHNICAL.md](TECHNICAL.md).
 
