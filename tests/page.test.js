@@ -102,3 +102,15 @@ test('the static field holds the English texts', () => {
   assert.ok(field.includes(`placeholder="${t('en', 'placeholder')}"`));
   assert.ok(field.includes(`aria-label="${t('en', 'field')}"`));
 });
+
+test('the page loads nothing from another host', () => {
+  const css = readFileSync(
+    new URL('../web/style.css', import.meta.url), 'utf8');
+  const loaded = [
+    ...html.matchAll(/<link[^>]*\shref="([^"]*)"/g),
+    ...html.matchAll(/\ssrc="([^"]*)"/g),
+    ...css.matchAll(/url\(['"]?([^'")]*)/g),
+  ].map(([, url]) => url);
+  assert.ok(loaded.includes('fonts/jetbrains-mono-400.woff2'));
+  assert.deepEqual(loaded.filter((url) => /^(\w+:)?\/\//.test(url)), []);
+});
