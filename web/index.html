@@ -24,9 +24,8 @@
       <nav>
         <a href="#how" data-i18n="how">How it works</a>
         <a href="https://github.com/sofianebeloucif/ThisNumberDoesNotExist">GitHub</a>
-        <span class="languages">
+        <span class="choices">
           <button type="button" data-set="lang" data-value="en" lang="en" aria-label="English" aria-pressed="true">EN</button>
-          /
           <button type="button" data-set="lang" data-value="fr" lang="fr" aria-label="Français" aria-pressed="false">FR</button>
         </span>
       </nav>
@@ -73,6 +72,7 @@
 
       <div class="about">
         <div>
+          <p id="score" aria-hidden="true"></p>
           <div aria-live="polite"><p id="rank"></p></div>
           <p class="note" id="select" data-i18n="select" hidden>Select another digit to see its chart.</p>
           <p class="note" id="rejected"></p>
@@ -86,8 +86,11 @@
   </div>
 
   <section id="how">
-    <h2 data-i18n="how">How it works</h2>
-    <p data-i18n="howLead">Generating an image means sampling from a probability distribution. Here, that distribution is estimated with classical statistics, without a neural network.</p>
+    <div class="summary">
+      <h2 data-i18n="how">How it works</h2>
+      <p data-i18n="howLead">Generating an image means sampling from a probability distribution. Here, that distribution is estimated with classical statistics, without a neural network.</p>
+      <p><a href="https://medium.com/@sofiane.beloucif.contact/generating-images-without-neural-networks-a-probabilistic-approach-3a4ed5771a69" data-i18n="article">Read the full story on Medium</a></p>
+    </div>
     <ol>
       <li>
         <h3 data-i18n="how1Title">An unknown distribution</h3>
@@ -129,7 +132,6 @@
         <p data-i18n="how5">The inverse PCA transform maps z back to 784 pixels. Thresholding and the removal of small connected components then clean the image.</p>
       </li>
     </ol>
-    <p><a href="https://medium.com/@sofiane.beloucif.contact/generating-images-without-neural-networks-a-probabilistic-approach-3a4ed5771a69" data-i18n="article">Read the full story on Medium</a></p>
   </section>
 
   <script>

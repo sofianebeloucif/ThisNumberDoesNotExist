@@ -11,6 +11,8 @@ const HEIGHT = 112;
 const TOP = 24;
 // Side of a digit in the downloaded image
 const DOWNLOAD_SIDE = 280;
+// Duration of the appearance of a new digit, in milliseconds
+const REVEAL = 450;
 
 const $ = (id) => document.getElementById(id);
 
@@ -75,6 +77,9 @@ function render() {
   $('rank').textContent = draw
     ? text('rank', { digit: draw.digit, rank: Math.floor(draw.rank) })
     : '';
+  $('score').textContent = draw
+    ? text('percent', { p: Math.floor(draw.rank) })
+    : '';
   $('select').hidden = !several;
   $('rejected').textContent = draw && percentile > 0
     ? text('rejected', { p: percentile })
@@ -96,11 +101,11 @@ function renderNumber() {
       element.setAttribute('aria-pressed', i === selected);
       element.setAttribute(
         'aria-label', text('position', { digit, position: i + 1 }));
-      paint(element.firstChild, image);
+      show(element.firstChild, image);
     } else {
       element.setAttribute('role', 'img');
       element.setAttribute('aria-label', text('image', { digit }));
-      paint(element, image);
+      show(element, image);
     }
   });
 }
@@ -130,6 +135,31 @@ function paint(canvas, image) {
     pixels.data.set([255, 255, 255, Math.round(value * 255)], i * 4);
   });
   canvas.getContext('2d').putImageData(pixels, 0, 0);
+}
+
+// Show an image: a new one emerges from noise, pixel by pixel
+const revealed = new WeakSet(); // images already shown once
+const shown = new WeakMap(); // canvas -> image it shows or is revealing
+function show(canvas, image) {
+  if (shown.get(canvas) === image) return;
+  const isNew = !revealed.has(image);
+  shown.set(canvas, image);
+  revealed.add(image);
+  if (!isNew || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    paint(canvas, image);
+    return;
+  }
+  // Moment at which each pixel settles, as a share of the duration
+  const settles = image.map(() => Math.random());
+  const start = performance.now();
+  const step = (now) => {
+    if (shown.get(canvas) !== image) return; // replaced in the meantime
+    const progress = (now - start) / REVEAL;
+    paint(canvas, image.map((value, i) =>
+      (progress >= settles[i] ? value : Math.random() * 0.4)));
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  step(start);
 }
 
 function chartMarkup() {
@@ -240,20 +270,23 @@ function readField() {
 }
 
 function download() {
-  const images = $('number').querySelectorAll('canvas');
+  const { draws } = state;
   const canvas = document.createElement('canvas');
-  canvas.width = images.length * DOWNLOAD_SIDE;
+  canvas.width = draws.length * DOWNLOAD_SIDE;
   canvas.height = DOWNLOAD_SIDE;
   const context = canvas.getContext('2d');
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.imageSmoothingEnabled = false;
-  images.forEach((image, i) => {
+  draws.forEach(({ image }, i) => {
+    // Not the canvas of the page, which may still be showing noise
+    const digit = createCanvas();
+    paint(digit, image);
     context.drawImage(
-      image, i * DOWNLOAD_SIDE, 0, DOWNLOAD_SIDE, DOWNLOAD_SIDE);
+      digit, i * DOWNLOAD_SIDE, 0, DOWNLOAD_SIDE, DOWNLOAD_SIDE);
   });
 
   const link = document.createElement('a');
-  const number = state.draws.map(({ digit }) => digit).join('');
+  const number = draws.map(({ digit }) => digit).join('');
   link.download = `this-number-does-not-exist-${number}.png`;
   link.href = canvas.toDataURL();
   link.click();
