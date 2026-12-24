@@ -14,21 +14,24 @@ Handwritten digits that nobody wrote, generated without a neural network: a real
 
 ## How it works
 
+Generating an image comes down to drawing a point from a probability distribution. If you can estimate that distribution, you do not need a neural network.
+
 ```mermaid
 flowchart LR
-    A["Real digit<br/>as 50 numbers"] --> B["Add<br/>noise"]
-    B --> C{"Likely<br/>enough?"}
-    C -- no --> A
-    C -- yes --> D["Back to<br/>an image"]
-    D --> E["Clean<br/>up"]
+    A["784 pixels"] -- PCA --> B["50 numbers"]
+    B -- KDE --> C["Density<br/>landscape"]
+    C -- random draw --> D{"High<br/>enough?"}
+    D -- no --> C
+    D -- yes --> E["New digit"]
 ```
 
-1. **Pick a real digit.** PCA sums up each 28×28 MNIST image as 50 numbers. The model stores 5,000 images of each digit in that form and picks one at random.
-2. **Add noise.** Gaussian noise with a standard deviation of 0.5 is added to each of the 50 numbers. This is how you draw from a kernel density estimate (KDE), and there is one KDE per digit.
-3. **Filter.** The KDE gives the density of the result. The 25% least dense draws are rejected by default (10% or 50% on request), and the model tries again.
-4. **Turn it back into an image.** Inverse PCA gives 28×28 pixels, then a threshold and the removal of small isolated spots clean them up.
+1. **An image is a point.** A 28×28 digit is a list of 784 numbers, so a point in a space of 784 dimensions. That space is so vast that even the 60,000 MNIST digits are lost in it, like a few grains of sand in a galaxy.
+2. **Shrink the space (PCA).** Most pixels are redundant: the background stays black and the strokes are continuous. PCA keeps the 50 directions in which digits differ the most, and about 82% of the variance.
+3. **Build a landscape (KDE).** Place a small hill, a Gaussian of standard deviation 0.5, on each real digit. Added together, the hills form a density landscape: high where digits are common, flat where there are none. There is one landscape per digit, made of 5,000 hills.
+4. **Roll the dice, and filter.** Pick a hill at random, then a random spot on it. If the landscape is too low there, reject the draw and roll again: 25% of the draws are rejected by default (10% or 50% on request).
+5. **Turn it back into an image.** Inverse PCA gives 28×28 pixels, then a threshold and the removal of small isolated spots clean them up.
 
-The formulas and implementation choices are in [TECHNICAL.md](TECHNICAL.md).
+The full story is in the article [Generating Images Without Neural Networks: A Probabilistic Approach](https://medium.com/@sofiane.beloucif.contact/generating-images-without-neural-networks-a-probabilistic-approach-3a4ed5771a69). The formulas and implementation choices are in [TECHNICAL.md](TECHNICAL.md).
 
 ## Run it locally
 

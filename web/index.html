@@ -87,11 +87,40 @@
 
   <section id="how">
     <h2 data-i18n="how">How it works</h2>
+    <p data-i18n="howLead">Do you always need a neural network to generate images? Not here: classical statistics are enough.</p>
     <ol>
-      <li data-i18n="how1">The model picks a real digit from MNIST, summed up as 50 numbers.</li>
-      <li data-i18n="how2">It adds random noise to those numbers, and rejects the least likely results.</li>
-      <li data-i18n="how3">It turns the numbers back into an image and removes stray marks.</li>
+      <li>
+        <h3 data-i18n="how1Title">An image is a point</h3>
+        <p data-i18n="how1">A digit of 28×28 pixels is a list of 784 numbers, so it is a point in a space of 784 dimensions. That space is so vast that even 60,000 digits are lost in it, like a few grains of sand in a galaxy.</p>
+      </li>
+      <li>
+        <h3 data-i18n="how2Title">Shrink the space</h3>
+        <p data-i18n="how2">Most of these pixels are redundant: the background stays black and the strokes are continuous. Principal component analysis (PCA) keeps the 50 directions in which digits differ the most. Each image is now 50 numbers instead of 784.</p>
+      </li>
+      <li>
+        <h3 data-i18n="how3Title">Build a landscape</h3>
+        <p data-i18n="how3">Place a small hill on each real digit. Added together, the hills form a landscape: high where digits are common, flat where there are none. This is kernel density estimation (KDE). There is one landscape for each digit from 0 to 9, made of 5,000 hills.</p>
+        <figure>
+          <svg viewBox="0 0 720 190" role="img" aria-labelledby="hills">
+            <path class="kept" d="M84 96.7 84 96.3 90 85.1 96 75.1 102 66.2 108 58.2 114 50.6 120 43.3 126 36.5 132 30.6 138 26.1 144 23.2 150 22 156 22.2 162 23.3 168 24.9 174 26.8 180 28.8 186 31.1 192 33.7 198 36.9 204 40.5 210 44.8 216 49.8 222 55.7 228 62.8 234 71.4 240 81.7 246 93.5 246 96.7ZM444 96.7 444 93.3 450 80.7 456 69.2 462 58.8 468 49.4 474 41.2 480 34.3 486 29.2 492 26.2 498 25.7 504 27.3 510 30.4 516 34 522 37.2 528 39.6 534 41 540 42.2 546 44.1 552 47.8 558 54 564 63.1 570 74.7 576 88 576 96.7Z"/>
+            <path class="hills" d="M20 171.3 28 170.1 36 167.7 44 163.1 52 155.7 60 145.1 68 132.3 76 119.6 84 110.1 92 106.5 100 110.1 108 119.6 116 132.3 124 145.1 132 155.7 140 163.1 148 167.7 156 170.1 164 171.3M56 171.3 64 170.1 72 167.7 80 163.1 88 155.7 96 145.1 104 132.3 112 119.6 120 110.1 128 106.5 136 110.1 144 119.6 152 132.3 160 145.1 168 155.7 176 163.1 184 167.7 192 170.1 200 171.3M78 171.3 86 170.1 94 167.7 102 163.1 110 155.7 118 145.1 126 132.3 134 119.6 142 110.1 150 106.5 158 110.1 166 119.6 174 132.3 182 145.1 190 155.7 198 163.1 206 167.7 214 170.1 222 171.3M106 171.3 114 170.1 122 167.7 130 163.1 138 155.7 146 145.1 154 132.3 162 119.6 170 110.1 178 106.5 186 110.1 194 119.6 202 132.3 210 145.1 218 155.7 226 163.1 234 167.7 242 170.1 250 171.3M133 171.3 141 170.1 149 167.7 157 163.1 165 155.7 173 145.1 181 132.3 189 119.6 197 110.1 205 106.5 213 110.1 221 119.6 229 132.3 237 145.1 245 155.7 253 163.1 261 167.7 269 170.1 277 171.3M166 171.3 174 170.1 182 167.7 190 163.1 198 155.7 206 145.1 214 132.3 222 119.6 230 110.1 238 106.5 246 110.1 254 119.6 262 132.3 270 145.1 278 155.7 286 163.1 294 167.7 302 170.1 310 171.3M258 171.3 266 170.1 274 167.7 282 163.1 290 155.7 298 145.1 306 132.3 314 119.6 322 110.1 330 106.5 338 110.1 346 119.6 354 132.3 362 145.1 370 155.7 378 163.1 386 167.7 394 170.1 402 171.3M380 171.3 388 170.1 396 167.7 404 163.1 412 155.7 420 145.1 428 132.3 436 119.6 444 110.1 452 106.5 460 110.1 468 119.6 476 132.3 484 145.1 492 155.7 500 163.1 508 167.7 516 170.1 524 171.3M414 171.3 422 170.1 430 167.7 438 163.1 446 155.7 454 145.1 462 132.3 470 119.6 478 110.1 486 106.5 494 110.1 502 119.6 510 132.3 518 145.1 526 155.7 534 163.1 542 167.7 550 170.1 558 171.3M433 171.3 441 170.1 449 167.7 457 163.1 465 155.7 473 145.1 481 132.3 489 119.6 497 110.1 505 106.5 513 110.1 521 119.6 529 132.3 537 145.1 545 155.7 553 163.1 561 167.7 569 170.1 577 171.3M468 171.3 476 170.1 484 167.7 492 163.1 500 155.7 508 145.1 516 132.3 524 119.6 532 110.1 540 106.5 548 110.1 556 119.6 564 132.3 572 145.1 580 155.7 588 163.1 596 167.7 604 170.1 612 171.3M494 171.3 502 170.1 510 167.7 518 163.1 526 155.7 534 145.1 542 132.3 550 119.6 558 110.1 566 106.5 574 110.1 582 119.6 590 132.3 598 145.1 606 155.7 614 163.1 622 167.7 630 170.1 638 171.3M568 171.3 576 170.1 584 167.7 592 163.1 600 155.7 608 145.1 616 132.3 624 119.6 632 110.1 640 106.5 648 110.1 656 119.6 664 132.3 672 145.1 680 155.7 688 163.1 696 167.7 704 170.1 712 171.3"/>
+            <path class="sum" d="M0 172 6 171.9 12 171.7 18 171.4 24 170.8 30 169.7 36 167.7 42 164.4 48 159.5 54 152.7 60 143.8 66 133.1 72 121.1 78 108.6 84 96.3 90 85.1 96 75.1 102 66.2 108 58.2 114 50.6 120 43.3 126 36.5 132 30.6 138 26.1 144 23.2 150 22 156 22.2 162 23.3 168 24.9 174 26.8 180 28.8 186 31.1 192 33.7 198 36.9 204 40.5 210 44.8 216 49.8 222 55.7 228 62.8 234 71.4 240 81.7 246 93.5 252 106.2 258 119 264 130.8 270 140.5 276 147.3 282 150.6 288 150.2 294 146.4 300 139.7 306 131.1 312 122 318 114 324 108.4 330 106.5 336 108.5 342 114.2 348 122.6 354 132.3 360 142 366 150.6 372 157.6 378 162.6 384 165.6 390 166.8 396 166.1 402 163.6 408 159.1 414 152.4 420 143.4 426 132.4 432 119.9 438 106.6 444 93.3 450 80.7 456 69.2 462 58.8 468 49.4 474 41.2 480 34.3 486 29.2 492 26.2 498 25.7 504 27.3 510 30.4 516 34 522 37.2 528 39.6 534 41 540 42.2 546 44.1 552 47.8 558 54 564 63.1 570 74.7 576 88 582 101.5 588 113.7 594 123.1 600 128.8 606 130.2 612 127.7 618 122.4 624 115.9 630 110 636 106.5 642 106.3 648 109.9 654 116.7 660 125.7 666 135.6 672 145.1 678 153.3 684 159.8 690 164.5 696 167.7 702 169.7 708 170.8 714 171.4 720 171.7"/>
+            <path class="threshold" d="M0 96.7H720"/>
+            <path class="points" d="M92 181h0M128 181h0M150 181h0M178 181h0M205 181h0M238 181h0M330 181h0M452 181h0M486 181h0M505 181h0M540 181h0M566 181h0M640 181h0"/>
+          </svg>
+          <figcaption class="note" id="hills" data-i18n="hills">Each dot is a real digit and each gray curve is its hill. The white line is the landscape. Below the dashed line, draws are rejected. This is a simplified view: the real landscape has 50 dimensions.</figcaption>
+        </figure>
+      </li>
+      <li>
+        <h3 data-i18n="how4Title">Roll the dice</h3>
+        <p data-i18n="how4">To draw a 7, the page picks one of the hills of the 7s at random, then a random spot on it: near a real 7, but not on it. If the landscape is too low there, the draw is rejected and the page rolls again. The chart above shows how your digit did.</p>
+      </li>
+      <li>
+        <h3 data-i18n="how5Title">Back to an image</h3>
+        <p data-i18n="how5">The 50 numbers are turned back into 784 pixels, and small stray marks are erased.</p>
+      </li>
     </ol>
+    <p><a href="https://medium.com/@sofiane.beloucif.contact/generating-images-without-neural-networks-a-probabilistic-approach-3a4ed5771a69" data-i18n="article">Read the full story on Medium</a></p>
   </section>
 
   <script>

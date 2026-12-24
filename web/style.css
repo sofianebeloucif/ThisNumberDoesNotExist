@@ -313,13 +313,66 @@ svg .marker {
   font-size: 16px;
 }
 
-#how ol {
-  display: grid;
-  gap: 12px;
-  padding-left: 2em;
+#how h3 {
+  margin-bottom: 6px;
+  color: #eaeaea;
+  font-size: 15px;
+}
+
+#how p {
+  max-width: 46em;
   color: #c4c4c4;
   font-size: 15px;
   line-height: 1.6;
+}
+
+#how ol {
+  display: grid;
+  gap: 28px;
+  margin: 28px 0;
+  padding-left: 2em;
+}
+
+#how li::marker {
+  color: #a0a0a0;
+  font-size: 15px;
+}
+
+#how a {
+  color: inherit;
+}
+
+figure {
+  max-width: 720px;
+  margin-top: 20px;
+}
+
+figure path {
+  fill: none;
+}
+
+figure .kept {
+  fill: #3a3a3a;
+}
+
+figure .hills {
+  stroke: #8a8a8a;
+}
+
+figure .sum {
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+figure .threshold {
+  stroke: #a0a0a0;
+  stroke-dasharray: 6 5;
+}
+
+figure .points {
+  stroke: #fff;
+  stroke-width: 6;
+  stroke-linecap: round;
 }
 
 /* Touch screens keep the hover style after a tap */
