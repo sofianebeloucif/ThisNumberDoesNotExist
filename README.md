@@ -6,10 +6,10 @@
 
 Handwritten digits that nobody wrote, generated without a neural network: a real MNIST digit, some random noise, and a filter that rejects the least likely results.
 
-**[Try it in your browser](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/)**
+**[Try it in your browser](https://sofianebeloucif.github.io/ThisNumberDoesNotExist/)**: type a number of up to 8 digits and download it as an image.
 
 <p align="center">
-  <a href="https://sofianebeloucif.github.io/ThisNumberDoesNotExist/"><img src="assets/demo.gif" width="880" alt="The demo page drawing eight digits in a row, with a chart showing how likely each one is"></a>
+  <a href="https://sofianebeloucif.github.io/ThisNumberDoesNotExist/"><img src="assets/demo.gif" width="880" alt="The demo page drawing a random digit, then the number 2026 as it is typed, with a chart showing how likely the selected digit is"></a>
 </p>
 
 ## How it works
@@ -113,13 +113,22 @@ npm test
 
 - The 50 PCA components keep about 82% of the variance of MNIST.
 - The three filter levels accept about 90%, 75% and 50% of the draws, as intended.
+- **A classifier recognizes 94.0% of the generated digits** as the intended one, against 97.6% of the real images of the MNIST test set. The rate goes from 84% for the 9s to 98% for the 0s.
+
+That rate says whether the digits can be read. It does not say whether they look handwritten, whether they are varied, or how far they are from the real digit they started from: exact copies of real digits would score high too. It uses 500 draws per digit with the default settings.
+
+To measure it again (about a minute), give the script the `mnist.npz` file of Keras, which training leaves in `~/.keras/datasets/`:
+
+```bash
+python -m scripts.measure_quality path/to/mnist.npz
+```
 
 ## Limits
 
 - **Every image starts from a real MNIST digit.** The model adds noise to existing digits; it does not learn how to write new ones.
 - **"More likely" does not mean "more realistic".** The density mostly reflects how much noise was added. Some draws that pass the filter are hard to read, as the mosaic shows.
-- **The amount of noise may not be the best one.** 0.5 is the smallest value tried during training, so a lower one may work better.
-- **Image quality has not been measured**, with FID or any other score.
+- **The noise is the same in every direction**, although handwriting does not vary that way. Less noise would not explain real digits better: on the MNIST test set, 0.4 and 0.5 give nearly the same density, and 0.3 a much lower one. A possible next step that stays a KDE is [Manifold Parzen Windows](https://proceedings.neurips.cc/paper/2002/hash/2d969e2cee8cfa07ce7ca0bb13c7a36d-Abstract.html) (Vincent and Bengio, 2002), which shapes the noise of each point after its neighbors.
+- **Realism and variety have not been measured**, with FID or any other score.
 
 ## Contributing
 

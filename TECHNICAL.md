@@ -6,8 +6,9 @@
 2. [Mathematical foundation](#mathematical-foundation)
 3. [Implementation details](#implementation-details)
 4. [Browser demo](#browser-demo)
-5. [Size and complexity](#size-and-complexity)
-6. [References](#references)
+5. [Quality measures](#quality-measures)
+6. [Size and complexity](#size-and-complexity)
+7. [References](#references)
 
 ## Algorithm overview
 
@@ -66,7 +67,17 @@ The [training notebook](notebooks/train_and_compare.ipynb) runs a grid search wi
 - 10 values evenly spaced from 0.5 to 2.5;
 - on 5,000 images for the global model, and on 3,000 images of the digit 1 for the conditional one.
 
-Both searches select 0.5, which is the smallest value of the grid. They also use scikit-learn's default tree, whose densities are inaccurate on this data (see [Exact densities](#exact-densities)). The best bandwidth may therefore be lower than 0.5.
+Both searches select 0.5, which is the smallest value of the grid. They also use scikit-learn's default tree, whose densities are inaccurate on this data (see [Exact densities](#exact-densities)).
+
+`scripts/measure_quality.py` checks this choice with exact densities, lower bandwidths and images that were not used for training. This is the mean log-density of the 10,000 MNIST test images, each under the KDE of its own digit in `ConditionalGenerator`:
+
+| Bandwidth | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 |
+|---|---|---|---|---|---|
+| Mean log-density | -47.6 | -38.5 | -38.6 | -41.7 | -45.7 |
+
+Higher is better: 0.4 and 0.5 are nearly equal, and the others are clearly worse.
+
+The noise has the same variance in all 50 directions. [Manifold Parzen Windows](https://proceedings.neurips.cc/paper/2002/hash/2d969e2cee8cfa07ce7ca0bb13c7a36d-Abstract.html) (Vincent and Bengio, 2002) are a possible next step that stays a KDE: each kernel gets its own covariance, estimated from the neighbors of its point.
 
 ### 4. Rejection filter
 
@@ -121,6 +132,7 @@ Each image is finally divided by its own maximum.
 | `src/image_processing.py` | `ImageCleaner` |
 | `models/` | The two trained models, as pickle files |
 | `scripts/export_web_model.py` | Export of the conditional model for the browser |
+| `scripts/measure_quality.py` | [Quality measures](#quality-measures) |
 | `web/` | The demo |
 
 The ten KDEs of `ConditionalGenerator` share one PCA, fitted on all digits.
@@ -137,7 +149,9 @@ In Python, draws are made and scored in batches of 10 per requested image, up to
 
 ## Browser demo
 
-`web/` is a static page. `web/generator.js` reimplements the generation of the conditional model, without dependencies, and everything is computed in the browser. The `aggressive` cleaning is not available there.
+`web/` is a static page. `web/generator.js` reimplements the generation of the conditional model, without dependencies, and everything is computed in the browser. The `aggressive` cleaning is not available there. The page makes no request to another host: its font is in `web/fonts/`.
+
+Visitors can type a number of up to 8 digits. Each digit is a separate draw from the KDE of that digit, so the digits of a number do not share a writing style. While typing, `web/number.js` keeps the draws of the positions that did not change. The rank and the chart describe one digit at a time, the selected one. The number can be downloaded as a PNG image, with 280 pixels per digit.
 
 `python -m scripts.export_web_model` writes three files:
 
@@ -148,6 +162,25 @@ In Python, draws are made and scored in batches of 10 per requested image, up to
 With `--check`, the script writes nothing and fails if these files do not match the models. CI runs it before each deployment.
 
 Storing coordinates on one byte changes the images very little: in the tests, on 200 points per digit, no pixel moves by 0.02 or more on a scale from 0 to 1.
+
+## Quality measures
+
+```bash
+python -m scripts.measure_quality path/to/mnist.npz
+```
+
+The script needs the `mnist.npz` file of Keras and does not download it. Its seeds are fixed. It prints the log-densities of [Bandwidth selection](#3-bandwidth-selection) and a recognition rate.
+
+For that rate, a neural network with one hidden layer of 256 units is trained on the MNIST training images. It then classifies 500 draws of each digit, made with the default filter and cleaning:
+
+| Images | Recognized |
+|---|---|
+| MNIST test set | 97.6% |
+| Generated, all digits | 94.0% |
+| Generated, best digit (0) | 98.4% |
+| Generated, worst digit (9) | 84.4% |
+
+This network only measures; it takes no part in the generation. The rate says how often a draw can be read as the intended digit. It says nothing about variety or realism, and it favors this model: the draws start from images the classifier was trained on, so copies of them would score high.
 
 ## Size and complexity
 
@@ -174,4 +207,5 @@ To get smaller models, lower `n_components` or `n_samples_kde` when training.
 1. **PCA**: Pearson, K. (1901). "On Lines and Planes of Closest Fit to Systems of Points in Space"
 2. **KDE**: Rosenblatt, M. (1956). "Remarks on Some Nonparametric Estimates of a Density Function"
 3. **Rejection sampling**: Von Neumann, J. (1951). "Various Techniques Used in Connection with Random Digits"
-4. **MNIST**: LeCun, Y. et al. (1998). "Gradient-based learning applied to document recognition"
+4. **Manifold Parzen Windows**: Vincent, P. and Bengio, Y. (2002). "Manifold Parzen Windows"
+5. **MNIST**: LeCun, Y. et al. (1998). "Gradient-based learning applied to document recognition"
