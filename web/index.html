@@ -37,59 +37,53 @@
 
     <main>
       <div class="hero">
-        <canvas id="image" width="28" height="28" role="img" hidden></canvas>
+        <div id="number"></div>
         <p id="status" role="status">Loading the model (2.7 MB)…</p>
         <noscript><p>This demo needs JavaScript to draw digits.</p></noscript>
       </div>
 
-      <div class="controls">
-        <div class="choices digits" id="digits" role="group">
-          <button type="button" data-set="digit" data-value="random" data-i18n="random" aria-pressed="true">Random</button>
-          <button type="button" data-set="digit" data-value="0" aria-pressed="false">0</button>
-          <button type="button" data-set="digit" data-value="1" aria-pressed="false">1</button>
-          <button type="button" data-set="digit" data-value="2" aria-pressed="false">2</button>
-          <button type="button" data-set="digit" data-value="3" aria-pressed="false">3</button>
-          <button type="button" data-set="digit" data-value="4" aria-pressed="false">4</button>
-          <button type="button" data-set="digit" data-value="5" aria-pressed="false">5</button>
-          <button type="button" data-set="digit" data-value="6" aria-pressed="false">6</button>
-          <button type="button" data-set="digit" data-value="7" aria-pressed="false">7</button>
-          <button type="button" data-set="digit" data-value="8" aria-pressed="false">8</button>
-          <button type="button" data-set="digit" data-value="9" aria-pressed="false">9</button>
-        </div>
-        <button type="button" id="go" disabled>Another one</button>
-        <details>
-          <summary data-i18n="settings">Advanced settings</summary>
-          <div class="settings">
-            <div role="group" aria-labelledby="filter" aria-describedby="filter-help">
-              <p id="filter" data-i18n="filter">Filter</p>
-              <div class="choices">
-                <button type="button" data-set="percentile" data-value="0" data-i18n="none" aria-pressed="false">None</button>
-                <button type="button" data-set="percentile" data-value="10" aria-pressed="false">10%</button>
-                <button type="button" data-set="percentile" data-value="25" aria-pressed="true">25%</button>
-                <button type="button" data-set="percentile" data-value="50" aria-pressed="false">50%</button>
-              </div>
-              <p class="note" id="filter-help" data-i18n="filterHelp">Share of the least likely draws that is rejected. Higher is stricter.</p>
+      <form id="form">
+        <input id="field" inputmode="numeric" autocomplete="off" placeholder="Type a number" aria-label="Number to write, up to 8 digits">
+        <button id="go" disabled>Another one</button>
+        <button type="button" id="download" data-i18n="download" disabled>Download</button>
+      </form>
+
+      <p class="intro" id="intro" data-i18n="intro">Nobody ever wrote this digit. It was computed in your browser, without a neural network.</p>
+
+      <details>
+        <summary data-i18n="settings">Advanced settings</summary>
+        <div class="settings">
+          <div role="group" aria-labelledby="filter" aria-describedby="filter-help">
+            <p id="filter" data-i18n="filter">Filter</p>
+            <div class="choices">
+              <button type="button" data-set="percentile" data-value="0" data-i18n="none" aria-pressed="false">None</button>
+              <button type="button" data-set="percentile" data-value="10" aria-pressed="false">10%</button>
+              <button type="button" data-set="percentile" data-value="25" aria-pressed="true">25%</button>
+              <button type="button" data-set="percentile" data-value="50" aria-pressed="false">50%</button>
             </div>
-            <div role="group" aria-labelledby="cleaning">
-              <p id="cleaning" data-i18n="cleaning">Cleaning</p>
-              <div class="choices">
-                <button type="button" data-set="cleaning" data-value="none" data-i18n="none" aria-pressed="false">None</button>
-                <button type="button" data-set="cleaning" data-value="light" data-i18n="light" aria-pressed="false">Light</button>
-                <button type="button" data-set="cleaning" data-value="medium" data-i18n="medium" aria-pressed="true">Medium</button>
-              </div>
+            <p class="note" id="filter-help" data-i18n="filterHelp">Share of the least likely draws that is rejected. Higher is stricter.</p>
+          </div>
+          <div role="group" aria-labelledby="cleaning">
+            <p id="cleaning" data-i18n="cleaning">Cleaning</p>
+            <div class="choices">
+              <button type="button" data-set="cleaning" data-value="none" data-i18n="none" aria-pressed="false">None</button>
+              <button type="button" data-set="cleaning" data-value="light" data-i18n="light" aria-pressed="false">Light</button>
+              <button type="button" data-set="cleaning" data-value="medium" data-i18n="medium" aria-pressed="true">Medium</button>
             </div>
           </div>
-        </details>
-      </div>
+        </div>
+      </details>
 
       <div class="about">
-        <p class="intro" data-i18n="intro">Nobody ever wrote this digit. It was computed in your browser, without a neural network.</p>
-        <div aria-live="polite"><p id="rank"></p></div>
+        <div>
+          <div aria-live="polite"><p id="rank"></p></div>
+          <p class="note" id="select" data-i18n="select" hidden>Select another digit to see its chart.</p>
+          <p class="note" id="rejected"></p>
+        </div>
         <div class="plot">
           <svg id="chart" viewBox="0 0 400 168" role="img" aria-labelledby="rank"></svg>
           <div id="tip" aria-hidden="true" hidden></div>
         </div>
-        <p class="note" id="rejected"></p>
       </div>
     </main>
   </div>
@@ -113,7 +107,10 @@
         status.textContent = message;
         go.textContent = 'Try again';
         go.disabled = false;
-        go.onclick = () => location.reload();
+        go.onclick = () => {
+          location.reload();
+          return false; // the form must not be sent
+        };
       };
       const timer = setTimeout(
         () => offerReload('Still loading. You can wait or try again.'), 10000);
